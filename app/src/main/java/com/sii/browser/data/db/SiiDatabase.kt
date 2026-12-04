@@ -11,6 +11,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Sii 结构化数据存储（Room）。书签/历史（v1）+ 下载任务/分块（v2）+ 主页收藏（v3）。
+ *
+ * 库版本 13 起为书签增加 `secret` 列（私密书签）。
  */
 @Database(
     entities = [
@@ -19,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ScriptEntity::class, SiteConfigEntity::class, TabEntity::class, PasswordItem::class,
         ReadLaterItem::class
     ],
-    version = 12,
+    version = 14,
     exportSchema = false
 )
 abstract class SiiDatabase : RoomDatabase() {
@@ -176,12 +178,30 @@ abstract class SiiDatabase : RoomDatabase() {
             }
         }
 
+        /** 私密书签：bookmark_items 加 secret 列，旧数据默认 0（普通书签）。 */
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `bookmark_items` ADD COLUMN `secret` INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
+        /** 私密文件夹：bookmark_folders 加 secret 列，旧数据默认 0（普通文件夹）。 */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `bookmark_folders` ADD COLUMN `secret` INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun create(context: Context): SiiDatabase =
             Room.databaseBuilder(context, SiiDatabase::class.java, "sii.db")
                 .addMigrations(
                     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                     MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
-                    MIGRATION_11_12
+                    MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14
                 )
                 .build()
     }

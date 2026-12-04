@@ -20,7 +20,8 @@ object PageHeader {
         onBack: () -> Unit,
         onMenu: ((View) -> Unit)? = null,
         actionLabel: CharSequence? = null,
-        onAction: ((View) -> Unit)? = null
+        onAction: ((View) -> Unit)? = null,
+        onMenuLongPress: ((View) -> Unit)? = null
     ): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -66,10 +67,24 @@ object PageHeader {
         }
         if (onMenu != null) {
             val menuButton = actionView(context, "⋮", 20f) { }
+            // 打 tag：页面需要「锁定态隐藏 ⋮」时用 findViewWithTag(MENU_TAG) 取，
+            // 比按子 view 顺序取更稳（将来页头再加按钮也不会取错）。
+            menuButton.tag = MENU_TAG
             menuButton.setOnClickListener { onMenu(menuButton) }
+            // 长按 ⋮ 是「隐藏入口」手势：私密书签默认不在菜单里露面，
+            // 只能从这里进。返回 true 表示消费掉事件，避免再触发点击。
+            if (onMenuLongPress != null) {
+                menuButton.setOnLongClickListener {
+                    onMenuLongPress(it)
+                    true
+                }
+            }
             addView(menuButton)
         }
     }
+
+    /** 页头 ⋮ 按钮的 tag。 */
+    const val MENU_TAG = "sii_page_header_menu"
 
     private fun backView(context: Context, onClick: () -> Unit): View =
         android.widget.ImageView(context).apply {

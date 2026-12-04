@@ -157,6 +157,31 @@ object AppServices {
     /** 密码库本次停留期间的验证时间（0 = 未验证）。 */
     var passwordUnlockedAt: Long = 0L
 
+    /** 私密书签本次停留期间的验证时间（0 = 未验证）。回浏览器或切后台即清零。 */
+    var secretUnlockedAt: Long = 0L
+
+    /**
+     * 从私密书签打开的站点：该站点的加载不写历史。
+     *
+     * 用「域名 + 20 秒窗口」而不是一次性布尔值：新标签会先加载 `about:blank`、
+     * 不少站点还有一次同站重定向，一次性标记会被这些中间加载吃掉，
+     * 结果真正的目标页照样进了历史，隐私功能等于失效。
+     * 加时间窗是为了不永久抑制整个站点的历史（否则用户后来正常浏览也记不上）。
+     */
+    var skipHistoryHost: String? = null
+
+    /** [skipHistoryHost] 的生效截止时间（毫秒时间戳）。 */
+    var skipHistoryUntil: Long = 0L
+
+    /** 记录「从私密书签打开」：目标站点在接下来 20 秒内的加载都不写历史。 */
+    fun suppressHistoryFor(url: String) {
+        val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()
+            ?.removePrefix("www.")?.lowercase().orEmpty()
+        if (host.isEmpty()) return
+        skipHistoryHost = host
+        skipHistoryUntil = System.currentTimeMillis() + 20_000L
+    }
+
     /** 当前激活的 WebView（资源嗅探列表据此读取对应标签的资源）。 */
     var sniffTarget: com.sii.browser.core.webview.SiiWebView? = null
 

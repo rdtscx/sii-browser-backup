@@ -16,7 +16,10 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.sii.browser.R
+import com.sii.browser.core.privacy.BiometricGate
 import com.sii.browser.core.privacy.PrivacyPacks
+import com.sii.browser.core.privacy.SecretGuard
+import com.sii.browser.core.privacy.SecretSession
 import com.sii.browser.data.PrivacyLevels
 import com.sii.browser.data.Settings
 import com.sii.browser.di.AppServices
@@ -169,6 +172,7 @@ class SettingsDetailFragment : Fragment() {
         VIEW_V2_INCOG -> getString(R.string.settings_incognito)
         VIEW_V2_PRIVACY_PROTECTION -> getString(R.string.settings_privacy_protection)
         VIEW_V2_PASSWORD -> getString(R.string.settings_password)
+        VIEW_V2_SECRET -> getString(R.string.settings_secret_bookmarks)
         VIEW_V2_CLEAR -> getString(R.string.settings_clear_data)
         VIEW_V2_UA -> getString(R.string.settings_ua_group)
         VIEW_V2_NETWORK -> getString(R.string.settings_network)
@@ -233,6 +237,7 @@ class SettingsDetailFragment : Fragment() {
             VIEW_V2_INCOG -> buildV2Incog()
             VIEW_V2_PRIVACY_PROTECTION -> buildV2PrivacyProtection()
             VIEW_V2_PASSWORD -> buildV2Password()
+            VIEW_V2_SECRET -> buildSecretSettings()
             VIEW_V2_CLEAR -> buildV2Clear()
             VIEW_V2_UA -> buildV2Ua()
             VIEW_V2_NETWORK -> buildV2Network()
@@ -2238,10 +2243,11 @@ class SettingsDetailFragment : Fragment() {
 
     private fun buildPrivacy() {
         // 1 张卡：只有 5 项，再分组就是「标题比内容多」。
-        // 顺序：拦截 → 隐私保护 → 密码 → 无痕 → 清除数据（危险项永远在最后）。
+        // 顺序：拦截 → 隐私保护 → 密码 → 私密书签 → 无痕 → 清除数据（危险项永远在最后）。
         card(
             navRow(getString(R.string.settings_privacy_protection)) { open(VIEW_V2_PRIVACY_PROTECTION) },
             navRow(getString(R.string.settings_password)) { open(VIEW_V2_PASSWORD) },
+            navRow(getString(R.string.settings_secret_bookmarks)) { open(VIEW_V2_SECRET) },
             navRow(getString(R.string.settings_incognito)) { open(VIEW_V2_INCOG) },
             navRow(getString(R.string.settings_clear_data)) { open(VIEW_V2_CLEAR) }
         )
@@ -2645,6 +2651,190 @@ class SettingsDetailFragment : Fragment() {
                 enabled = enabled
             ) { showPasswordFillModeDialog() }
         )
+        // 私密书签已移到「隐私与安全」一级页面（与密码库同级），这里不再重复。
+        // 见 buildPrivacy()。
+    }
+
+    /**
+     * 私密书签设置页（从「隐私与安全」一级页进入）。
+     *
+     * 密码 / 指纹 / 忘记密码都放在这里，隐私页只留一行入口 ——
+     * 隐私页那张卡已经 5 项，再塞 4 行会变成「标题比内容多」。
+     */
+    private fun buildSecretSettings() {
+        val hasPassword = SecretGuard.hasPassword()
+        val fingerprint = settings.secretFingerprint()
+        card(
+            navRow(getString(R.string.settings_secret_bookmarks)) { openSecretFragment() },
+            navRow(
+                getString(if (hasPassword) R.string.secret_password_change else R.string.secret_password_set),
+                getString(if (hasPassword) R.string.secret_password_is_set else R.string.secret_password_not_set)
+            ) { changeSecretPassword() },
+            if (hasPassword) {
+                switchRow(
+                    getString(R.string.secret_enable_fingerprint),
+                    fingerprint,
+                    desc = getString(R.string.secret_enable_fingerprint_desc)
+                ) { on -> toggleSecretFingerprint(on) }
+            } else {
+                switchRow(
+                    getString(R.string.secret_enable_fingerprint),
+                    false,
+                    desc = getString(R.string.secret_fingerprint_need_password),
+                    enabled = false
+                ) { }
+            },
+            // 隐藏入口：默认开。关掉后书签页 ⋮ 菜单里会重新出现「私密书签」。
+            switchRow(
+                getString(R.string.secret_hide_entry),
+                settings.secretHideEntry(),
+                desc = getString(R.string.secret_hide_entry_desc)
+            ) { on ->
+                settings.setSecretHideEntry(on)
+                build()
+            }
+        )
+        // 忘记密码的唯一出口：密码不可找回，只能清空重设。
+        // 放在设置页而不是私密页 —— 进不去那个页面的人恰恰最需要它。
+        if (hasPassword) {
+            card(
+                navRow(
+                    getString(R.string.secret_forgot_password),
+                    getString(R.string.secret_forgot_password_desc)
+                ) { confirmForgotSecret() }
+            )
+        }
+    }
+
+    /**
+     * 忘记密码：清空私密书签 + 作废密码。
+     *
+     * 这里**不要求验证旧密码**（否则等于没有出口），代价是清空且无法恢复 ——
+     * 所以文案必须把后果说清楚，并做二次确认。
+     */
+    private fun confirmForgotSecret() {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.secret_forgot_password)
+            .setMessage(R.string.secret_forgot_password_confirm)
+            .setPositiveButton(R.string.secret_forgot_password_ok) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val cleared = AppServices.bookmarkRepository.resetSecretByForget()
+                    SecretGuard.clearAll()
+                    SecretSession.lock()
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.secret_forgot_password_done, cleared),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    if (isAdded && view != null) build()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 私密书签页带入回退栈标记，返回键才回得到设置页。 */
+    private fun openSecretFragment() {
+        NavAnim.apply(parentFragmentManager.beginTransaction())
+            .replace(R.id.shell_root, SecretBookmarkFragment())
+            .addToBackStack(SecretBookmarkFragment.BACK_STACK)
+            .commit()
+    }
+
+    /**
+     * 设置 / 修改密码。
+     *
+     * 已设过密码时必须先验证旧的：否则任何拿到解锁手机的人都能直接改掉密码，
+     * 等于绕过了整个私密书签。
+     */
+    private fun changeSecretPassword() {
+        if (SecretGuard.hasPassword()) {
+            SecretGuard.ensure(this, R.string.secret_password_change) { ok ->
+                if (!isAdded || view == null) return@ensure
+                if (!ok) return@ensure
+                SecretGuard.promptSetPassword(
+                    this,
+                    R.string.secret_password_change
+                ) { saved ->
+                    if (!isAdded || view == null) return@promptSetPassword
+                    if (saved) {
+                        SecretSession.lock()
+                        Toast.makeText(
+                            requireContext(), R.string.secret_password_saved, Toast.LENGTH_SHORT
+                        ).show()
+                        build()
+                    }
+                }
+            }
+        } else {
+            SecretGuard.promptSetPassword(this, R.string.secret_password_set) { saved ->
+                if (!isAdded || view == null) return@promptSetPassword
+                if (saved) {
+                    Toast.makeText(
+                        requireContext(), R.string.secret_password_saved, Toast.LENGTH_SHORT
+                    ).show()
+                    build()
+                }
+            }
+        }
+    }
+
+    /**
+     * 开关指纹：**两个方向都要验证密码**。
+     *
+     * - 开启 = 给一个新的生物特征开入口，必须本人确认；
+     * - 关闭 = 让保护变弱，同样必须本人确认。
+     *
+     * 未设置密码时开启：直接引导去设置密码（强制），设好了才允许开指纹 ——
+     * 否则会留下「只有指纹、没有密码」的状态，指纹录入出问题就再也进不去。
+     */
+    private fun toggleSecretFingerprint(on: Boolean) {
+        if (on && !SecretGuard.hasPassword()) {
+            SecretGuard.promptSetPassword(this, R.string.secret_password_set) { saved ->
+                if (!isAdded || view == null) return@promptSetPassword
+                if (!saved) {
+                    build()
+                    return@promptSetPassword
+                }
+                // 密码刚设好，继续完成「开指纹」这个原始意图。
+                enableFingerprintAfterAuth()
+            }
+            return
+        }
+        if (on && !BiometricGate.canAuthenticate(requireContext())) {
+            Toast.makeText(
+                requireContext(), R.string.secret_fingerprint_unavailable, Toast.LENGTH_SHORT
+            ).show()
+            build()
+            return
+        }
+        // 已有的指纹设置要改：先验证当前密码。
+        SecretGuard.ensure(
+            this,
+            if (on) R.string.secret_enable_fingerprint else R.string.secret_disable_fingerprint
+        ) { ok ->
+            if (!isAdded || view == null) return@ensure
+            if (!ok) {
+                // 验证失败：重建让开关回到实际值，不要停在「看起来切换了」的状态。
+                build()
+                return@ensure
+            }
+            settings.setSecretFingerprint(on)
+            build()
+        }
+    }
+
+    /** 密码设置完成后继续开指纹（此时刚验证过，不必再问一次）。 */
+    private fun enableFingerprintAfterAuth() {
+        if (!BiometricGate.canAuthenticate(requireContext())) {
+            Toast.makeText(
+                requireContext(), R.string.secret_fingerprint_unavailable, Toast.LENGTH_SHORT
+            ).show()
+            build()
+            return
+        }
+        settings.setSecretFingerprint(true)
+        build()
     }
 
     private fun showPasswordFillModeDialog() {
@@ -4104,6 +4294,7 @@ class SettingsDetailFragment : Fragment() {
         const val VIEW_V2_INCOG = "v2Incog"
         const val VIEW_V2_PRIVACY_PROTECTION = "v2PrivacyProtection"
         const val VIEW_V2_PASSWORD = "v2Password"
+        const val VIEW_V2_SECRET = "v2Secret"
         const val VIEW_V2_CLEAR = "v2Clear"
         const val VIEW_V2_UA = "v2Ua"
         const val VIEW_V2_NETWORK = "v2Network"
@@ -4295,6 +4486,7 @@ class SettingsDetailFragment : Fragment() {
         }
         val cats = listOf(
             Triple("bookmarks", R.string.backup_cat_bookmarks, root.optJSONArray("bookmarks")?.length() ?: 0),
+            Triple("secretBookmarks", R.string.backup_cat_secret_bookmarks, root.optJSONArray("secretBookmarks")?.length() ?: 0),
             Triple("history", R.string.backup_cat_history, root.optJSONArray("history")?.length() ?: 0),
             Triple("favorites", R.string.backup_cat_favorites, root.optJSONArray("favorites")?.length() ?: 0),
             Triple("downloads", R.string.backup_cat_downloads, root.optJSONArray("downloads")?.length() ?: 0),
@@ -4317,21 +4509,42 @@ class SettingsDetailFragment : Fragment() {
                 val selected = cats.filterIndexed { index, _ -> checked[index] }
                     .map { it.first }.toSet()
                 if (selected.isEmpty()) return@setPositiveButton
-                android.app.AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.backup_import_mode_title)
-                    .setMessage(R.string.backup_import_mode_message)
-                    .setPositiveButton(R.string.backup_import_merge) { _, _ ->
-                        performImport(root, selected, overwrite = false)
+                // 恢复私密书签必须先验证身份：否则任何拿到手机的人都能自己做一个
+                // JSON 备份文件，通过「恢复」往私密空间里写入内容（写入后他打不开，
+                // 但能污染数据、也能确认这个功能被用过）。
+                if ("secretBookmarks" in selected) {
+                    // 先确保密码已配置（兼容「只开过指纹、没设密码」的历史状态），
+                    // 再走验证。否则 ensure() 会直接返回 false，用户根本没机会输密码。
+                    SecretGuard.ensurePasswordConfigured(this) {
+                        if (!isAdded || view == null) return@ensurePasswordConfigured
+                        SecretGuard.ensure(this, R.string.secret_import) { ok ->
+                            if (!isAdded || view == null) return@ensure
+                            if (!ok) return@ensure
+                            chooseImportMode(root, selected)
+                        }
                     }
-                    .setNeutralButton(R.string.backup_import_overwrite) { _, _ ->
-                        android.app.AlertDialog.Builder(requireContext())
-                            .setTitle(R.string.backup_import_overwrite)
-                            .setMessage(R.string.backup_import_overwrite_confirm)
-                            .setPositiveButton(R.string.backup_import_overwrite) { _, _ ->
-                                performImport(root, selected, overwrite = true)
-                            }
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show()
+                } else {
+                    chooseImportMode(root, selected)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 选合并还是覆盖。 */
+    private fun chooseImportMode(root: org.json.JSONObject, selected: Set<String>) {
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle(R.string.backup_import_mode_title)
+            .setMessage(R.string.backup_import_mode_message)
+            .setPositiveButton(R.string.backup_import_merge) { _, _ ->
+                performImport(root, selected, overwrite = false)
+            }
+            .setNeutralButton(R.string.backup_import_overwrite) { _, _ ->
+                android.app.AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.backup_import_overwrite)
+                    .setMessage(R.string.backup_import_overwrite_confirm)
+                    .setPositiveButton(R.string.backup_import_overwrite) { _, _ ->
+                        performImport(root, selected, overwrite = true)
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()
@@ -4353,6 +4566,16 @@ class SettingsDetailFragment : Fragment() {
                             AppServices.bookmarkRepository.deleteItem(it.id)
                         }
                     }
+                    // 覆盖私密书签同样要解锁后才能清空，否则「恢复」会变成绕过密码的删除通道。
+                    if ("secretBookmarks" in selected) {
+                        SecretSession.unlock()
+                        try {
+                            // 条目与文件夹都要清，否则覆盖恢复后旧的空文件夹会留下。
+                            AppServices.bookmarkRepository.clearSecret()
+                        } finally {
+                            SecretSession.lock()
+                        }
+                    }
                     if ("history" in selected) AppServices.historyRepository.clearAll()
                     if ("favorites" in selected) AppServices.favoriteRepository.clearAll()
                     if ("passwords" in selected) AppServices.passwordRepository.clearAll()
@@ -4360,7 +4583,46 @@ class SettingsDetailFragment : Fragment() {
                     if ("siteConfigs" in selected) AppServices.siteConfigRepository.clearAll()
                     if ("adblock" in selected) AppServices.adBlock.clearCustomRules()
                 }
-                if ("bookmarks" in selected) {
+                if ("secretBookmarks" in selected) {
+                    // 恢复私密书签：数据层需要解锁才能写入，这里显式开一次、结束立刻锁回。
+                    // 文件夹与条目都交给 restoreSecretTree —— 与私密页加密导入共用同一实现，
+                    // 避免两套逻辑各改一半（上一版就是这里和私密页分家导致层级丢失）。
+                    val secretArr = root.optJSONArray("secretBookmarks")
+                    val secretFolderArr = root.optJSONArray("secretFolders")
+                    val folders = mutableListOf<Triple<String, String, String?>>()
+                    secretFolderArr?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val o = arr.optJSONObject(i) ?: continue
+                            folders.add(
+                                Triple(
+                                    o.optString("id"),
+                                    o.optString("title"),
+                                    o.optString("parentId").takeIf { it.isNotBlank() }
+                                )
+                            )
+                        }
+                    }
+                    val items = mutableListOf<Triple<String, String, String?>>()
+                    secretArr?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val o = arr.optJSONObject(i) ?: continue
+                            items.add(
+                                Triple(
+                                    o.optString("title"),
+                                    o.optString("url").trim(),
+                                    o.optString("folderId").takeIf { it.isNotBlank() }
+                                )
+                            )
+                        }
+                    }
+                    SecretSession.unlock()
+                    try {
+                        AppServices.bookmarkRepository.restoreSecretTree(folders, items)
+                    } finally {
+                        SecretSession.lock()
+                    }
+                }
+            if ("bookmarks" in selected) {
                     val folderIds = AppServices.bookmarkRepository.allFoldersOnce()
                         .map { it.id }.toMutableSet()
                     val pendingFolders = mutableListOf<Triple<String, String, String?>>()
@@ -4655,6 +4917,7 @@ class SettingsDetailFragment : Fragment() {
     /** 编辑自定义 CSS（注入到所有网页）。 */
     private val EXPORT_CATEGORIES = listOf(
         "bookmarks" to "书签",
+        "secretBookmarks" to "私密书签",
         "history" to "历史",
         "favorites" to "主页收藏",
         "downloads" to "下载记录",
@@ -4676,12 +4939,44 @@ class SettingsDetailFragment : Fragment() {
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val selected = EXPORT_CATEGORIES.filterIndexed { index, _ -> checked[index] }
                     .map { it.first }.toSet()
-                if (selected.isNotEmpty()) promptExportPassword { password ->
-                    runExport(selected, password)
+                if (selected.isEmpty()) return@setPositiveButton
+                // 私密书签要单独过一道关：设置页本身在私密门禁之外，
+                // 不在这里拦就等于给了「绕过私密页直接导出全部私密书签」的通道。
+                if ("secretBookmarks" in selected) {
+                    // 先确保密码已配置，再验证：历史状态下 hasPassword() 为 false，
+                    // ensure() 会直接拒绝，用户看不到任何输入框。
+                    SecretGuard.ensurePasswordConfigured(this) {
+                        if (!isAdded || view == null) return@ensurePasswordConfigured
+                        SecretGuard.ensure(this, R.string.secret_export) { ok ->
+                            if (!isAdded || view == null) return@ensure
+                            if (!ok) return@ensure
+                            confirmExportPasswordThen(selected)
+                        }
+                    }
+                } else {
+                    confirmExportPasswordThen(selected)
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /**
+     * 备份密码是「文件加密密码」，与私密书签解锁密码是两把不同的钥匙。
+     *
+     * 私密书签必须要有备份密码才能导出：没有密码时整包是明文 `data.json`，
+     * 私密书签进去就等于摊在 Download 目录里，谁都能读。
+     */
+    private fun confirmExportPasswordThen(selected: Set<String>) {
+        val needsSecret = "secretBookmarks" in selected
+        promptExportPassword { password ->
+            if (needsSecret && password.isNullOrBlank()) {
+                // 勾了私密书签却没设密码：拒绝导出，给出明确原因。
+                toast(R.string.secret_backup_need_password)
+                return@promptExportPassword
+            }
+            runExport(selected, password)
+        }
     }
     private fun importData() {
         importLauncher.launch(
@@ -4762,6 +5057,39 @@ class SettingsDetailFragment : Fragment() {
                         })
                     }
                 })
+            }
+            if ("secretBookmarks" in selected) {
+                // 必须显式解锁：secretItemsOnce() 走数据层门禁，未解锁会返回空数组，
+                // 导出的备份里就只剩一个 `[]` —— 这正是「备份了但恢复不回来」的原因。
+                SecretSession.unlock()
+                try {
+                    val secrets = AppServices.bookmarkRepository.secretItemsOnce()
+                    root.put("secretBookmarks", org.json.JSONArray().apply {
+                        secrets.forEach { b ->
+                            put(org.json.JSONObject().apply {
+                                put("url", b.url)
+                                put("title", b.title)
+                                put("ordering", b.ordering)
+                                put("createdAt", b.createdAt)
+                                // 保留文件夹归属，恢复时才能还原层级。
+                                put("folderId", b.folderId ?: "")
+                            })
+                        }
+                    })
+                    // 私密文件夹单独存一份，否则恢复出来是一堆无归属的条目。
+                    root.put("secretFolders", org.json.JSONArray().apply {
+                        AppServices.bookmarkRepository.secretFoldersOnce().forEach { f ->
+                            put(org.json.JSONObject().apply {
+                                put("id", f.id)
+                                put("title", f.title)
+                                put("parentId", f.parentFolderId ?: "")
+                                put("ordering", f.ordering)
+                            })
+                        }
+                    })
+                } finally {
+                    SecretSession.lock()
+                }
             }
             if ("history" in selected) {
                 val history = AppServices.historyRepository.recent(500).first()

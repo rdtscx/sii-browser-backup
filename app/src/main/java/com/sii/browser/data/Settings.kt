@@ -1423,6 +1423,31 @@ interface WebPageSettings {
 
     fun setPasswordBiometric(value: Boolean)
 
+    /** 私密书签加锁。 */
+    fun secretBookmarkLock(): Boolean
+
+    fun setSecretBookmarkLock(value: Boolean)
+
+    /** 私密书签口令记录（`salt:hash`），null = 未设置密码 = 不加锁。 */
+    fun secretPasswordHash(): String?
+
+    fun setSecretPasswordHash(value: String?)
+
+    /** 私密书签是否允许指纹解锁（密码始终可用）。 */
+    fun secretFingerprint(): Boolean
+
+    fun setSecretFingerprint(value: Boolean)
+
+    /** 是否隐藏私密书签入口（书签页 ⋮ 菜单里不显示，改成长按 ⋮ 进入）。 */
+    fun secretHideEntry(): Boolean
+
+    fun setSecretHideEntry(value: Boolean)
+
+    /** 「入口已隐藏」的手势说明是否展示过（只提示一次）。 */
+    fun secretHideHintShown(): Boolean
+
+    fun setSecretHideHintShown(value: Boolean)
+
     /** 密码填充方式：0=询问后填充，1=自动填充，2=不填充。 */
     fun passwordFillMode(): Int
 

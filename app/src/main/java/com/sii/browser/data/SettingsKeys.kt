@@ -79,6 +79,21 @@ object SettingsKeys {
     const val UPDATE_LAST_CHECK = "updatelastcheck"
     const val UPDATE_LATEST = "updatelatest"
     const val PASSWORD_BIOMETRIC = "pwdbiometric"
+    /** 私密书签口令（PBKDF2 记录，形如 `salt:hash`）；空 = 未开启加锁。 */
+    const val SECRET_PASSWORD_HASH = "secretpwdhash"
+    /** 私密书签是否允许用指纹解锁（密码始终可用）。 */
+    const val SECRET_FINGERPRINT = "secretfingerprint"
+    /** 已废弃：旧的「加锁」布尔值，仅用于迁移。 */
+    const val SECRET_BOOKMARK_LOCK = "secretbookmarklock"
+    /**
+     * 是否隐藏私密书签入口（true = 书签页 ⋮ 菜单里不显示，改成长按 ⋮ 进入）。
+     *
+     * 默认 true：入口藏起来才有意义。设置页始终保留一个入口，
+     * 所以「忘了怎么进」也还能从设置里找回。
+     */
+    const val SECRET_HIDE_ENTRY = "secrethideentry"
+    /** 是否已提示过「入口已隐藏」的手势说明。 */
+    const val SECRET_HIDE_HINT = "secrethidehint"
     const val TOOLBAR_POS = "toolbarpos"
     const val TOOLBAR_AUTOHIDE = "toolbarautohide"
     const val MINI_DOCK = "minidock"

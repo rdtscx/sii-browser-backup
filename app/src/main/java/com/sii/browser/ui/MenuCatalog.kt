@@ -14,6 +14,7 @@ object MenuCatalog {
         Item("home", R.string.menu_home, R.drawable.ic_m_home),
         Item("addbookmark", R.string.menu_add_bookmark, R.drawable.ic_m_bookmark_add),
         Item("bookmarks", R.string.menu_bookmarks, R.drawable.ic_m_bmlist),
+        Item("secretbookmarks", R.string.menu_secret_bookmarks, R.drawable.ic_m_secret),
         Item("downloads", R.string.menu_downloads, R.drawable.ic_m_download),
         Item("netlog", R.string.settings_netlog, R.drawable.ic_m_netlog),
         Item("jsconsole", R.string.menu_js_console, R.drawable.ic_m_code),
