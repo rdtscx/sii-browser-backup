@@ -26,6 +26,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import com.sii.browser.R
+import com.sii.browser.core.privacy.SecretGuard
+import com.sii.browser.core.privacy.SecretSession
 import com.sii.browser.data.SiteIconCache
 import com.sii.browser.data.db.BookmarkFolder
 import com.sii.browser.data.db.BookmarkItem
@@ -90,7 +92,8 @@ class BookmarkFragment : Fragment() {
                 } else {
                     closePage()
                 }
-            }, onMenu = { anchor -> showMenu(anchor) })
+            }, onMenu = { anchor -> showMenu(anchor) },
+                onMenuLongPress = { if (AppServices.settings.secretHideEntry()) openSecretPageFromGesture() })
         )
         addView(View(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
@@ -484,51 +487,85 @@ class BookmarkFragment : Fragment() {
     // ---- 菜单 ----
 
     private fun showMenu(anchor: View) {
-        MenuPopup.show(
-            anchor,
-            listOf(
-                MenuPopup.Item(
-                    getString(if (editMode) R.string.bookmark_done else R.string.bookmark_edit)
-                ) {
-                    editMode = !editMode
-                    selectedIds.clear()
-                    render()
-                },
-                MenuPopup.Group(
-                    getString(R.string.bookmark_sort),
-                    listOf(
-                        sortOption(R.string.bookmark_sort_az, "az"),
-                        sortOption(R.string.bookmark_sort_za, "za"),
-                        sortOption(R.string.bookmark_sort_recent, "recent"),
-                        sortOption(R.string.bookmark_sort_manual, "manual")
-                    )
-                ),
-                MenuPopup.Group(
-                    getString(R.string.bookmark_size),
-                    listOf(
-                        sizeOption(R.string.bookmark_size_lg, "lg"),
-                        sizeOption(R.string.bookmark_size_md, "md"),
-                        sizeOption(R.string.bookmark_size_sm, "sm")
-                    )
-                ),
-                MenuPopup.Group(
-                    getString(R.string.bookmark_icon),
-                    listOf(
-                        iconOption(R.string.bookmark_icon_initial, "initial"),
-                        iconOption(R.string.bookmark_icon_favicon, "favicon"),
-                        iconOption(R.string.bookmark_icon_none, "none")
-                    )
-                ),
-                MenuPopup.Item(getString(R.string.bookmark_new)) { showNewItemDialog() },
-                MenuPopup.Item(getString(R.string.new_folder)) { showNewFolderDialog() },
-                MenuPopup.Item(getString(R.string.bookmark_import)) {
-                    importLauncher.launch(
-                        arrayOf("text/html", "application/json", "text/plain", "*/*")
-                    )
-                },
-                MenuPopup.Item(getString(R.string.bookmark_export)) { showExportChooser() }
-            )
+        val entries = mutableListOf<Any>(
+            MenuPopup.Item(
+                getString(if (editMode) R.string.bookmark_done else R.string.bookmark_edit)
+            ) {
+                editMode = !editMode
+                selectedIds.clear()
+                render()
+            },
+            MenuPopup.Group(
+                getString(R.string.bookmark_sort),
+                listOf(
+                    sortOption(R.string.bookmark_sort_az, "az"),
+                    sortOption(R.string.bookmark_sort_za, "za"),
+                    sortOption(R.string.bookmark_sort_recent, "recent"),
+                    sortOption(R.string.bookmark_sort_manual, "manual")
+                )
+            ),
+            MenuPopup.Group(
+                getString(R.string.bookmark_size),
+                listOf(
+                    sizeOption(R.string.bookmark_size_lg, "lg"),
+                    sizeOption(R.string.bookmark_size_md, "md"),
+                    sizeOption(R.string.bookmark_size_sm, "sm")
+                )
+            ),
+            MenuPopup.Group(
+                getString(R.string.bookmark_icon),
+                listOf(
+                    iconOption(R.string.bookmark_icon_initial, "initial"),
+                    iconOption(R.string.bookmark_icon_favicon, "favicon"),
+                    iconOption(R.string.bookmark_icon_none, "none")
+                )
+            ),
+            MenuPopup.Item(getString(R.string.bookmark_new)) { showNewItemDialog() },
+            MenuPopup.Item(getString(R.string.new_folder)) { showNewFolderDialog() },
+            MenuPopup.Item(getString(R.string.bookmark_import)) {
+                importLauncher.launch(
+                    arrayOf("text/html", "application/json", "text/plain", "*/*")
+                )
+            },
+            MenuPopup.Item(getString(R.string.bookmark_export)) { showExportChooser() }
         )
+        // 隐藏入口时菜单里不出现「私密书签」，只能长按 ⋮ 进入。
+        // 这样别人翻菜单看不到任何与私密书签有关的痕迹。
+        if (!AppServices.settings.secretHideEntry()) {
+            entries.add(MenuPopup.Item(getString(R.string.menu_secret_bookmarks)) { openSecretPage() })
+        } else if (SecretGuard.hasProtection() && !AppServices.settings.secretHideHintShown()) {
+            // 只提示一次：入口藏起来后如果没人告诉用户怎么进，等于把自己也锁在外面。
+            AppServices.settings.setSecretHideHintShown(true)
+            entries.add(
+                MenuPopup.Header(getString(R.string.secret_hide_entry_hint))
+            )
+        }
+        MenuPopup.show(anchor, entries)
+    }
+
+    /**
+     * 长按 ⋮ 进入私密书签（隐藏入口时的唯一手势）。
+     *
+     * 验证一次就够：验证通过后立刻 `SecretSession.unlock()`，
+     * 这样 [SecretBookmarkFragment] 进页时看到已解锁，不会再弹第二次。
+     * 之前只调 `ensure()` 不改会话状态，于是「手势验证一次 + 进页再验证一次」，
+     * 用户要连续解两遍锁。
+     */
+    private fun openSecretPageFromGesture() {
+        if (!SecretGuard.hasProtection()) {
+            openSecretPage()
+            return
+        }
+        SecretGuard.ensurePasswordConfigured(this) {
+            if (!isAdded || view == null) return@ensurePasswordConfigured
+            SecretGuard.ensure(this, R.string.secret_lock_title) { ok ->
+                if (!isAdded || view == null) return@ensure
+                if (!ok) return@ensure
+                // 关键：把这次验证结果转成「已解锁」，避免私密页再问一遍。
+                SecretSession.unlock()
+                openSecretPage()
+            }
+        }
     }
 
     private fun sortOption(labelRes: Int, value: String) = MenuPopup.Item(
@@ -571,6 +608,14 @@ class BookmarkFragment : Fragment() {
                 },
                 MenuPopup.Item(getString(R.string.bookmark_add_home)) { addToHome(item) },
                 MenuPopup.Item(getString(R.string.menu_copy_link)) { copyLink(item.url) },
+                MenuPopup.Item(getString(R.string.secret_set)) {
+                    requireSecretPassword {
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            repository.makeSecret(item)
+                            toast(R.string.secret_set_done)
+                        }
+                    }
+                },
                 MenuPopup.Item(getString(R.string.bookmark_edit_one)) { showEditItemDialog(item) },
                 MenuPopup.Item(getString(R.string.delete)) {
                     confirmDelete(getString(R.string.delete)) {
@@ -583,11 +628,32 @@ class BookmarkFragment : Fragment() {
         )
     }
 
+    /**
+     * 「设为私密」的前置检查：没有密码就先建一个。
+     *
+     * 为什么非要拦：私密书签的保护完全来自密码，没密码时数据只是加了个 `secret = 1`
+     * 标记，谁打开私密页都能直接看到 —— 这正是上一版被判为「低级错误」的情形。
+     * 所以把书签转成私密这个动作本身，必须保证保护已经就位。
+     */
+    private fun requireSecretPassword(onReady: () -> Unit) {
+        if (SecretGuard.hasPassword()) {
+            onReady()
+            return
+        }
+        SecretGuard.promptSetPassword(this, R.string.secret_password_set) { ok ->
+            if (!isAdded || view == null) return@promptSetPassword
+            if (ok) onReady()
+        }
+    }
+
     private fun showFolderContext(folder: BookmarkFolder, anchor: View) {
         MenuPopup.show(
             anchor,
             listOf(
                 MenuPopup.Item(getString(R.string.bookmark_edit_one)) { showRenameFolderDialog(folder) },
+                MenuPopup.Item(getString(R.string.secret_set_folder)) {
+                    makeFolderSecret(folder)
+                },
                 MenuPopup.Item(getString(R.string.delete)) {
                     confirmDelete(getString(R.string.delete)) {
                         viewLifecycleOwner.lifecycleScope.launch {
@@ -597,6 +663,87 @@ class BookmarkFragment : Fragment() {
                 }
             )
         )
+    }
+
+    /**
+     * 整个文件夹（含子文件夹）转私密。
+     *
+     * 先算清条数再让用户确认：这个动作会删掉文件夹本身，不能说做就做。
+     */
+    private fun makeFolderSecret(folder: BookmarkFolder) {
+        requireSecretPassword {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val allFolders = repository.allFoldersOnce()
+                val allItems = repository.allItemsOnce()
+                val folderIds = folderSubtreeIds(allFolders, folder.id)
+                val count = allItems.count { it.folderId in folderIds }
+                if (count == 0) {
+                    toast(R.string.secret_folder_empty)
+                    return@launch
+                }
+                AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.secret_set_folder)
+                    .setMessage(getString(R.string.secret_set_folder_confirm, count))
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val moved = repository.makeSecretFolder(folder.id)
+                            toast(getString(R.string.secret_set_folder_done, moved))
+                            render()
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
+    }
+
+    /** 文件夹自身 + 所有后代的 id。 */
+    private fun folderSubtreeIds(
+        folders: List<BookmarkFolder>,
+        rootId: String
+    ): Set<String> {
+        val out = mutableSetOf(rootId)
+        var added = true
+        while (added) {
+            added = false
+            folders.forEach { f ->
+                val parent = f.parentFolderId ?: return@forEach
+                if (parent in out && out.add(f.id)) added = true
+            }
+        }
+        return out
+    }
+
+    /** 编辑模式批量转私密：可同时选书签与文件夹。 */
+    private fun secretSelected() {
+        val items = selectedItems()
+        val folders = selectedFolders()
+        if (items.isEmpty() && folders.isEmpty()) {
+            toast(R.string.bookmark_select_hint)
+            return
+        }
+        requireSecretPassword {
+            val label = if (folders.isEmpty()) {
+                getString(R.string.secret_set_selected_confirm, items.size)
+            } else {
+                getString(R.string.secret_set_selected_folder_confirm, items.size, folders.size)
+            }
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.secret_set)
+                .setMessage(label)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        items.forEach { repository.makeSecret(it) }
+                        folders.forEach { repository.makeSecretFolder(it.id) }
+                        editMode = false
+                        selectedIds.clear()
+                        toast(R.string.secret_set_done)
+                        render()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
     }
 
     // ---- 编辑模式 ----
@@ -611,9 +758,11 @@ class BookmarkFragment : Fragment() {
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
         addView(editButton(R.string.bookmark_move) { moveSelected() },
-            LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(8) })
+            LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(6) })
+        addView(editButton(R.string.secret_set) { secretSelected() },
+            LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(6) })
         addView(editButton(R.string.delete) { deleteSelected() },
-            LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(8) })
+            LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(6) })
         addView(editButton(R.string.bookmark_done) {
             editMode = false
             selectedIds.clear()
@@ -731,6 +880,15 @@ class BookmarkFragment : Fragment() {
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
         )
+    }
+
+    private fun openSecretPage() {
+        // 先进私密页再退回来时留在书签页：两页各自入栈，返回键自然回到这里。
+        AppServices.bookmarkFolderId = folderId
+        NavAnim.apply(parentFragmentManager.beginTransaction())
+            .replace(R.id.shell_root, SecretBookmarkFragment())
+            .addToBackStack(SecretBookmarkFragment.BACK_STACK)
+            .commit()
     }
 
     private fun addToHome(item: BookmarkItem) {
@@ -1006,34 +1164,99 @@ class BookmarkFragment : Fragment() {
                     getString(R.string.bookmark_format_json)
                 )
             ) { _, which ->
-                if (which == 0) exportHtml() else exportJson()
+                val json = which == 1
+                askIncludeSecret(json)
             }
             .show()
     }
 
-    private fun exportHtml() {
+    /**
+     * 选完格式后再问「要不要连私密书签一起导出」。
+     *
+     * 默认导出不含私密书签，而且要**明确告知这是明文**：私密书签一旦写进普通导出文件，
+     * 数据保护就没了 —— 文件落在 Download，任何应用可读，云盘/聊天软件都可能自动同步。
+     * 所以这一项需要单独确认并验证身份，不能默默带上。
+     */
+    private fun askIncludeSecret(json: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
-            val items = repository.allItemsOnce()
-            val folders = repository.allFoldersOnce()
-            val html = com.sii.browser.data.BookmarkHtml.export(items, folders)
-            val name = "sii-bookmarks-${System.currentTimeMillis()}.html"
-            val path = FileExchange.writeBytesToDownloads(
-                requireContext(), name, "text/html", html.toByteArray(Charsets.UTF_8)
-            )
-            toastExportResult(path)
+            val secretCount = repository.secretCountForHint()
+            if (secretCount <= 0) {
+                runExport(json, includeSecret = false)
+                return@launch
+            }
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.bookmark_export_secret_title)
+                .setMessage(getString(R.string.bookmark_export_secret_message, secretCount))
+                .setPositiveButton(R.string.bookmark_export_with_secret) { _, _ ->
+                    // 带私密书签 = 降级成明文文件，必须验证身份。
+                    SecretGuard.ensurePasswordConfigured(this@BookmarkFragment) {
+                        if (!isAdded || view == null) return@ensurePasswordConfigured
+                        SecretGuard.ensure(
+                            this@BookmarkFragment,
+                            R.string.bookmark_export_with_secret
+                        ) { ok ->
+                            if (!isAdded || view == null) return@ensure
+                            if (ok) runExport(json, includeSecret = true)
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.bookmark_export_only_public) { _, _ ->
+                    runExport(json, includeSecret = false)
+                }
+                .show()
         }
     }
 
-    private fun exportJson() {
+    private fun runExport(json: Boolean, includeSecret: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
             val items = repository.allItemsOnce()
-            val folders = repository.allFoldersOnce()
-            val json = com.sii.browser.data.BookmarkJson.export(items, folders)
-            val name = "sii-bookmarks-${System.currentTimeMillis()}.json"
+            var folders = repository.allFoldersOnce()
+            var secretItems: List<BookmarkItem> = emptyList()
+            if (includeSecret) {
+                // 私密条目要连同私密文件夹一起导出，否则恢复时层级全塌到根级 ——
+                // 只导条目就是「文件夹没了」的原因。
+                SecretSession.unlock()
+                try {
+                    secretItems = repository.secretItemsOnce()
+                    val secretFolders = repository.secretFoldersOnce()
+                    if (secretFolders.isNotEmpty()) {
+                        // 关键：私密文件夹的父级可能指向普通文件夹或 null，
+                        // 这里统一改成 null，让它们成为导出文件里的「顶级文件夹」。
+                        // 否则导入到另一台设备时父级 id 不存在，整棵树会被丢掉。
+                        folders = folders + secretFolders.map { it.copy(parentFolderId = null) }
+                    }
+                } finally {
+                    SecretSession.lock()
+                }
+            }
+            val allItems = if (secretItems.isEmpty()) items else items + secretItems
+            val ext = if (json) "json" else "html"
+            val mime = if (json) "application/json" else "text/html"
+            val body = if (json) {
+                com.sii.browser.data.BookmarkJson.export(allItems, folders)
+            } else {
+                com.sii.browser.data.BookmarkHtml.export(allItems, folders)
+            }
+            val name = "sii-bookmarks-${System.currentTimeMillis()}.$ext"
             val path = FileExchange.writeBytesToDownloads(
-                requireContext(), name, "application/json", json.toByteArray(Charsets.UTF_8)
+                requireContext(), name, mime, body.toByteArray(Charsets.UTF_8)
             )
+            if (path == null) {
+                toast(R.string.rules_import_failed)
+                return@launch
+            }
             toastExportResult(path)
+            // 没带私密书签时补一句提醒，避免用户以为备份是完整的。
+            if (!includeSecret) {
+                val remain = repository.secretCountForHint()
+                if (remain > 0) {
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.bookmark_export_secret_hint, remain),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
         }
     }
 
@@ -1054,10 +1277,25 @@ class BookmarkFragment : Fragment() {
             return
         }
         viewLifecycleOwner.lifecycleScope.launch {
+            // 私密书签备份是加密的，普通书签页不处理，直接指引用户去私密页导入。
+            if (com.sii.browser.data.SecretBookmarkFile.looksLikeSecret(text)) {
+                Toast.makeText(
+                    requireContext(), R.string.secret_import_wrong_page, Toast.LENGTH_LONG
+                ).show()
+                return@launch
+            }
             if (com.sii.browser.data.BookmarkJson.looksLikeJson(text)) {
                 val document = com.sii.browser.data.BookmarkJson.parse(text)
                 if (document == null) {
                     Toast.makeText(requireContext(), R.string.rules_import_failed, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                // 格式合法但内容为空（例如导出时全部书签都是私密书签）：
+                // 这不是「格式不对」，要说清原因，否则用户会以为是文件坏了。
+                if (document.folders.isEmpty() && document.items.isEmpty()) {
+                    Toast.makeText(
+                        requireContext(), R.string.bookmark_import_empty_backup, Toast.LENGTH_LONG
+                    ).show()
                     return@launch
                 }
                 val result = importJsonDocument(document)

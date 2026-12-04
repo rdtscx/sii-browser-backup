@@ -2270,6 +2270,28 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             .commit()
     }
 
+    private fun consumeSkipHistory(url: String): Boolean {
+        val target = AppServices.skipHistoryHost ?: return false
+        if (System.currentTimeMillis() > AppServices.skipHistoryUntil) {
+            AppServices.skipHistoryHost = null
+            return false
+        }
+        if (!url.startsWith("http")) return false
+        val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()
+            ?.removePrefix("www.")?.lowercase().orEmpty()
+        if (host.isEmpty()) return false
+        // 同站（含子域）都算：站点常把 www 跳到主域或反过来。
+        return host == target || host.endsWith(".$target") || target.endsWith(".$host")
+    }
+
+    /** 私密书签列表（需验证身份后才显示内容）。 */
+    private fun openSecretBookmarks() {
+        NavAnim.apply(parentFragmentManager.beginTransaction())
+            .replace(R.id.shell_root, SecretBookmarkFragment())
+            .addToBackStack(SecretBookmarkFragment.BACK_STACK)
+            .commit()
+    }
+
     private fun openHistory() {
         NavAnim.apply(parentFragmentManager.beginTransaction())
             .replace(R.id.shell_root, HistoryFragment())
@@ -6747,6 +6769,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         MenuEntry("home", getString(R.string.menu_home), R.drawable.ic_m_home, false, { false }, { homeContainer?.visibility != View.VISIBLE }) { loadUrlFor(AppServices.settings.homeUrl()) },
         MenuEntry("addbookmark", getString(R.string.menu_add_bookmark), R.drawable.ic_m_bookmark_add, false, { false }, { hasWebPage() }) { addCurrentBookmark() },
         MenuEntry("bookmarks", getString(R.string.menu_bookmarks), R.drawable.ic_m_bmlist, false, { false }) { openBookmarks() },
+        MenuEntry("secretbookmarks", getString(R.string.menu_secret_bookmarks), R.drawable.ic_m_secret, false, { false }) { openSecretBookmarks() },
         MenuEntry("downloads", getString(R.string.menu_downloads), R.drawable.ic_m_download, false, { false }) { openDownloads() },
         MenuEntry("netlog", getString(R.string.settings_netlog), R.drawable.ic_m_netlog, false, { false }) { openNetlog() },
         MenuEntry("jsconsole", getString(R.string.menu_js_console), R.drawable.ic_m_code, false, { false }, { hasWebPage() }) { openJsConsole() },
@@ -6868,7 +6891,12 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         MenuEntry("fullscreen", getString(if (immersiveFullscreen) R.string.menu_exit_fullscreen else R.string.menu_fullscreen), R.drawable.ic_m_fullscreen, true, { immersiveFullscreen }, { hasAnyPage() }) {
             toggleFullscreen()
         }
-    )
+    ).filter { entry ->
+        // 隐藏入口时，主菜单里也不出现「私密书签」：
+        // 否则书签页藏好了，三横线菜单里还露着，等于没藏。
+        // 这类用户只能长按书签页的 ⋮ 进入，或从设置 → 隐私与安全进入。
+        entry.id != "secretbookmarks" || !AppServices.settings.secretHideEntry()
+    }
 
     private inner class MenuEntry(
         val id: String,
@@ -9809,8 +9837,12 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             if (isDesktopForUrl(url)) {
                 webView?.injectJavaScript(VIEWPORT_DESKTOP_JS)
             }
-            if (!AppServices.privacyManager.isIncognito ||
-                !AppServices.settings.incognitoNoHistory()
+            // 从私密书签打开：本次跳转不写历史。
+            // 用「目标站点」而不是一次性布尔值：新标签会先加载 about:blank，
+            // 部分站点还有一次同站重定向，一次性标记会被中间加载吃掉。
+            val skipHistory = consumeSkipHistory(url)
+            if ((!AppServices.privacyManager.isIncognito ||
+                    !AppServices.settings.incognitoNoHistory()) && !skipHistory
             ) {
                 val title = webView?.title
                 val historyUrl = cleanUrl(url)
@@ -11380,6 +11412,8 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         }
         // 回到浏览器即结束密码库本次解锁，下次打开重新验证。
         AppServices.passwordUnlockedAt = 0L
+        // 私密书签同理：离开私密页回到浏览器就重新上锁。
+        AppServices.secretUnlockedAt = 0L
         (activity as? ShellActivity)?.refreshDialogTheme()
         AppServices.checkUpdatesOnForeground(
             requireContext().applicationContext as android.app.Application

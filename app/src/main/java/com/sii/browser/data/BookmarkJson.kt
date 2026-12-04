@@ -10,11 +10,17 @@ import org.json.JSONObject
 /**
  * 书签 JSON 备份：保留文件夹层级与排序，供 Sii 原样恢复。
  * HTML 是与其它浏览器交换用的通用格式，JSON 是本应用的完整备份格式。
+ *
+ * **不包含私密书签**（`secret = 1`）：私密书签用 [SecretBookmarkFile] 单独加密导出，
+ * 明文 JSON 落 Download 目录任何应用都能读，混进来等于把秘密摊开。
  */
 object BookmarkJson {
 
     private const val FORMAT = "sii-bookmarks"
     private const val VERSION = 1
+
+    /** 供 [SecretBookmarkFile] 复用，避免两处字面量各写一份。 */
+    const val PLAIN_FORMAT = FORMAT
 
     data class FolderDto(val id: String, val title: String, val parent: String?, val order: Int)
     data class ItemDto(val title: String, val url: String, val folder: String?, val order: Int)
@@ -61,6 +67,11 @@ object BookmarkJson {
 
     fun parse(text: String): Document? = runCatching {
         val json = JSONObject(text.trimStart())
+        // 格式是否合法只看 format 字段，不看内容是否为空：
+        // 之前「空数组 = 解析失败」，导致导出空备份（或只有私密书签时）再导入报「格式不对」。
+        val format = json.optString("format")
+        if (format.isNotBlank() && format != FORMAT) return@runCatching null
+        if (!json.has("folders") && !json.has("items")) return@runCatching null
         val folderArray = json.optJSONArray("folders") ?: JSONArray()
         val itemArray = json.optJSONArray("items") ?: JSONArray()
         val folders = (0 until folderArray.length()).map { index ->
@@ -85,6 +96,7 @@ object BookmarkJson {
                 order = obj.optInt("order", index)
             )
         }.filterNotNull()
-        if (folders.isEmpty() && items.isEmpty()) null else Document(folders, items)
+        // 空备份也是合法的：返回空文档，由调用方提示「没有书签」而不是「格式不对」。
+        Document(folders, items)
     }.getOrNull()
 }

@@ -260,9 +260,18 @@ object SettingsDefaults {
     /** 看大图（网页自绘图片查看器）时自动隐藏悬浮工具栏。 */
     const val HIDE_CHROME_ON_IMAGE_VIEW = false
 
+    /** 私密书签默认加锁：首次进入需验证指纹/面容或锁屏密码。 */
+    const val SECRET_BOOKMARK_LOCK = true
+
+    /** 私密书签默认允许指纹解锁（密码始终可用）。 */
+    const val SECRET_FINGERPRINT = true
+
+    /** 默认隐藏私密书签入口（长按 ⋮ 进入）。 */
+    const val SECRET_HIDE_ENTRY = true
+
     /** 菜单默认顺序：常用功能在前，新增项（用户脚本/开发者工具）也写进默认值。 */
     const val DEFAULT_MENU_ORDER =
-        "home,privacy,bookmarks,addbookmark,history," +
+        "home,privacy,bookmarks,secretbookmarks,addbookmark,history," +
             "sniff,share,copylink,adpick,adblock," +
             "askai,reader,userscripts,desktop,translatepage,find," +
             "font,uiscale,netlog,readaloud,savepage," +

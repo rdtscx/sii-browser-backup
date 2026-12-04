@@ -1840,6 +1840,36 @@ class DataStoreSettings(private val context: Context) : Settings {
     override fun setPasswordBiometric(value: Boolean) =
         putBool(SettingsKeys.PASSWORD_BIOMETRIC, value)
 
+    override fun secretBookmarkLock(): Boolean =
+        bool(SettingsKeys.SECRET_BOOKMARK_LOCK, SettingsDefaults.SECRET_BOOKMARK_LOCK)
+
+    override fun setSecretBookmarkLock(value: Boolean) =
+        putBool(SettingsKeys.SECRET_BOOKMARK_LOCK, value)
+
+    override fun secretPasswordHash(): String? =
+        str(SettingsKeys.SECRET_PASSWORD_HASH, null)?.takeIf { it.isNotBlank() }
+
+    override fun setSecretPasswordHash(value: String?) =
+        putStr(SettingsKeys.SECRET_PASSWORD_HASH, value?.takeIf { it.isNotBlank() })
+
+    override fun secretFingerprint(): Boolean =
+        bool(SettingsKeys.SECRET_FINGERPRINT, SettingsDefaults.SECRET_FINGERPRINT)
+
+    override fun setSecretFingerprint(value: Boolean) =
+        putBool(SettingsKeys.SECRET_FINGERPRINT, value)
+
+    override fun secretHideEntry(): Boolean =
+        bool(SettingsKeys.SECRET_HIDE_ENTRY, SettingsDefaults.SECRET_HIDE_ENTRY)
+
+    override fun setSecretHideEntry(value: Boolean) =
+        putBool(SettingsKeys.SECRET_HIDE_ENTRY, value)
+
+    override fun secretHideHintShown(): Boolean =
+        bool(SettingsKeys.SECRET_HIDE_HINT, false)
+
+    override fun setSecretHideHintShown(value: Boolean) =
+        putBool(SettingsKeys.SECRET_HIDE_HINT, value)
+
     override fun passwordFillMode(): Int {
         val raw = int(SettingsKeys.PASSWORD_FILL_MODE, SettingsDefaults.PASSWORD_FILL_MODE)
         return if (raw >= 0) raw else if (passwordAutofill()) 1 else 0

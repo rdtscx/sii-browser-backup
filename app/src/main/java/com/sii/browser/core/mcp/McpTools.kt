@@ -205,7 +205,7 @@ class McpTools(
             ToolSpec(
                 "sii_search_bookmarks",
                 "Search bookmarks",
-                "Search bookmarks by title or URL. Returns JSON array of {title, url, folder}.",
+                "Search bookmarks by title or URL. Returns JSON array of {title, url, folder}. Private bookmarks are excluded.",
                 McpGroup.READ,
                 schema(
                     JSONObject()
