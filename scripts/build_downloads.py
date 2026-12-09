@@ -81,6 +81,16 @@ def short_label(name):
     return '%s · %s' % (base, abi) if abi else base
 
 
+INSTALL_EXT = ('.apk', '.zip', '.tgz', '.dmg', '.exe', '.deb', '.rpm', '.ipa', '.hap', '.appimage')
+
+
+def shown(app, name):
+    low = (name or '').lower()
+    if app.get('show') == 'apk':
+        return low.endswith('.apk')
+    return low.endswith(INSTALL_EXT)
+
+
 def fmt_size(b):
     if not b: return '—'
     if b < 1024: return '%d B' % b
@@ -93,7 +103,10 @@ def vkey(t): return tuple(int(n) for n in re.findall(r'\d+', t or ''))
 
 def releases(repo):
     full = repo if '/' in repo else 'rdtscx/' + repo
-    data = json.loads(subprocess.check_output(['gh', 'api', 'repos/%s/releases?per_page=100' % full]))
+    # 分页拉全量：超过 100 个版本时必须 --paginate，否则页面只显示前 100 个
+    out = subprocess.check_output(['gh', 'api', 'repos/%s/releases?per_page=100' % full,
+                                   '--paginate', '--jq', '.[]']).decode()
+    data = [json.loads(line) for line in out.splitlines() if line.strip()]
     out = []
     for r in data:
         if r.get('draft') or r.get('prerelease'): continue
@@ -141,14 +154,17 @@ def notes_html(body, repo, tag):
 
 def build(repo, app):
     rels = releases(repo)
-    total_files = sum(len(r['assets']) for r in rels)
+    total_files = sum(len([a for a in r['assets'] if shown(app, a['name'])]) for r in rels)
     items = []
     for i, r in enumerate(rels):
         def chip(a):
             label = short_label(a['name']) if app['group'] else a['name']
             return ('<a class="dlx-f" href="%s" download title="%s"><b>%s</b><span>%s</span></a>' % (
                 a['browser_download_url'], H.escape(a['name']), H.escape(label), fmt_size(a.get('size'))))
-        files = ''.join(chip(a) for a in sorted(r['assets'], key=lambda a: a['name']))
+        assets = [a for a in r['assets'] if shown(app, a['name'])]
+        if not assets:
+            continue
+        files = ''.join(chip(a) for a in sorted(assets, key=lambda a: a['name']))
         notes = notes_html(r['body'], repo, r['tag'])
         size = fmt_size(sum(a.get('size', 0) for a in r['assets']))
         heading = ('<span class="dlx-left"><span class="dlx-ver">%s</span>%s<span class="dlx-date" title="本站收录该版本的时间">收录 %s</span></span>'
