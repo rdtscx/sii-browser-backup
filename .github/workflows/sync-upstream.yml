@@ -161,7 +161,9 @@ jobs:
             fi
             ours_assets="$(gh release view "${tag}" --repo "${ours}" --json assets --jq '.assets[].name' 2>/dev/null || true)"
             up_assets="$(gh release view "${tag}" --repo "${up}" --json assets --jq '.assets[].name' 2>/dev/null || true)"
-            for name in ${up_assets}; do
+            # 逐行遍历，资产名含空格也不会被拆断
+            while IFS= read -r name; do
+              [ -n "${name}" ] || continue
               # 上游可下载的全部文件（apk/ipa/hap/aab/zip/dmg/exe/deb/rpm/校验清单等）一律镜像到本仓库
               if printf '%s\n' "${ours_assets}" | grep -qxF "${name}"; then continue; fi
               mkdir -p "${tmp}/dl/${tag}"
@@ -171,7 +173,7 @@ jobs:
               gh release upload "${tag}" "${tmp}/dl/${tag}/${name}" --repo "${ours}" --clobber \
                 || echo "::warning::${name} 上传失败，下次重试"
               rm -f "${tmp}/dl/${tag}/${name}"
-            done
+            done <<< "${up_assets}"
           done
   refresh-downloads:
     needs: mirror-releases
