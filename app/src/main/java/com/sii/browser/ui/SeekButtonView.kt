@@ -52,7 +52,7 @@ class SeekButtonView @JvmOverloads constructor(
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
-        textSize = 10.5f * resources.displayMetrics.scaledDensity
+        textSize = 11f * resources.displayMetrics.scaledDensity
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 

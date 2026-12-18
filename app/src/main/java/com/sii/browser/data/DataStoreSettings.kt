@@ -511,6 +511,11 @@ class DataStoreSettings(private val context: Context) : Settings {
     override fun setAiModel(value: String?) =
         putStr(SettingsKeys.AI_MODEL, value)
 
+    override fun aiModelList(): String =
+        str(SettingsKeys.AI_MODEL_LIST, null) ?: SettingsDefaults.AI_MODEL_LIST
+    override fun setAiModelList(value: String?) =
+        putStr(SettingsKeys.AI_MODEL_LIST, value)
+
     override fun aiOnboarded(): Boolean =
         bool(SettingsKeys.AI_ONBOARDED, SettingsDefaults.AI_ONBOARDED)
     override fun setAiOnboarded(value: Boolean) =
@@ -1577,6 +1582,12 @@ class DataStoreSettings(private val context: Context) : Settings {
 
     override fun setDohProvider(value: String) =
         putStr(SettingsKeys.DOH_PROVIDER, value)
+
+    override fun dohCustomUrl(): String =
+        str(SettingsKeys.DOH_CUSTOM_URL, null) ?: SettingsDefaults.DOH_CUSTOM_URL
+
+    override fun setDohCustomUrl(value: String) =
+        putStr(SettingsKeys.DOH_CUSTOM_URL, value.trim())
 
     override fun privacyTracking(): Boolean =
         bool(SettingsKeys.PRIVACY_TRACKING, SettingsDefaults.PRIVACY_TRACKING)

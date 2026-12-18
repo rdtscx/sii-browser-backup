@@ -294,7 +294,7 @@ class DownloadFragment : Fragment() {
         if (AppServices.settings.downloader() == 1) {
             container.addView(TextView(requireContext()).apply {
                 text = getString(R.string.download_system_managed)
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(requireContext().getColor(R.color.text_secondary))
                 setPadding(dp(14), dp(8), dp(14), dp(8))
             })
@@ -406,7 +406,7 @@ class DownloadFragment : Fragment() {
         filters.forEach { (value, label) ->
             row.addView(TextView(context).apply {
                 text = getString(label)
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 setTextColor(
                     if (filter == value) ThemeAccent.color(context) else context.getColor(R.color.text_secondary)
@@ -555,7 +555,7 @@ class DownloadFragment : Fragment() {
             text = if (task.state == DownloadState.COMPLETED && !exists) {
                 getString(R.string.download_file_deleted)
             } else stateLabel(task.state)
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(
                 context.getColor(
                     if (task.state == DownloadState.COMPLETED && !exists) R.color.danger
@@ -940,7 +940,7 @@ class DownloadFragment : Fragment() {
         }
         column.addView(TextView(context).apply {
             text = archive?.packageName.orEmpty()
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(context.getColor(R.color.text_secondary))
             setPadding(0, dp(2), 0, 0)
             maxLines = 1

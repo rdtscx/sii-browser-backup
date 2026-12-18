@@ -24,13 +24,13 @@ object GlassStyle {
         // 0–40 段维持 1:1（默认强度观感不变），之后加速，强度 100 时 alpha 约 75。
         val alpha = if (s <= 40) 255 - s else 215 - (s - 40) * 7 / 3
         val clamped = alpha.coerceIn(minAlpha.coerceIn(0, 255), 255)
-        val rgb = base?.let { it and 0x00FFFFFF } ?: if (dark) 0x1B1E23 else 0xFFFFFF
+        val rgb = base?.let { it and 0x00FFFFFF } ?: if (dark) 0x171A1F else 0xFFFFFF
         return (clamped shl 24) or rgb
     }
 
     /** 磨砂底填充（搜索框、常用网站卡片、悬浮底栏、建议弹层共用）：白天约 38%、夜间约 52%。 */
     fun frostedFill(dark: Boolean): Int =
-        ((if (dark) 0x85 else 0x61) shl 24) or (if (dark) 0x1B1E23 else 0xFFFFFF)
+        ((if (dark) 0x85 else 0x61) shl 24) or (if (dark) 0x171A1F else 0xFFFFFF)
 
     /** 磨砂表面：半透明填充 + 亮描边 + 顶部高光 + 底部内阴影；overlay 用于悬浮底栏的进度层。 */
     fun frosted(

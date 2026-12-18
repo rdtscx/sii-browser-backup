@@ -103,7 +103,7 @@ class HomeCustomizeFragment : Fragment() {
         controlsScroll = view.findViewById(R.id.home_custom_controls_scroll)
         root = view.findViewById(R.id.home_custom_root)
         previewHost.background = GradientDrawable().apply {
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(16).toFloat()
             setColor(requireContext().getColor(R.color.bg_page))
         }
         previewHost.clipToOutline = true
@@ -894,12 +894,8 @@ class HomeCustomizeFragment : Fragment() {
                 isChecked = checkedOf(item.id)
                 setOnCheckedChangeListener { _, value -> onToggle(item.id, value) }
             }
-            val handle = TextView(context).apply {
-                text = "☰"
-                setTextSize(16f)
-                setTextColor(context.getColor(R.color.text_secondary))
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(4), 0, dp(8), 0)
+            val handle = UiIcons.grip(context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) }
             }
             val row = CardList.row(context).apply {
                 tag = item.id
@@ -1023,7 +1019,7 @@ class HomeCustomizeFragment : Fragment() {
         }, LinearLayout.LayoutParams(dp(22), dp(22)))
         cell.addView(TextView(context).apply {
             text = context.getString(item.labelRes)
-            setTextSize(9.5f)
+            setTextSize(11f)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
@@ -1034,12 +1030,7 @@ class HomeCustomizeFragment : Fragment() {
             setOnCheckedChangeListener { _, value -> onToggle(item.id, value) }
         }
         cell.addView(switch, LinearLayout.LayoutParams(dp(34), dp(28)))
-        val handle = TextView(context).apply {
-            text = "☰"
-            setTextSize(12f)
-            setTextColor(context.getColor(R.color.text_secondary))
-            gravity = Gravity.CENTER
-        }
+        val handle = UiIcons.grip(context)
         cell.addView(handle, LinearLayout.LayoutParams(dp(28), dp(22)))
         var startX = 0f
         var startY = 0f
@@ -1143,18 +1134,13 @@ class HomeCustomizeFragment : Fragment() {
         }, LinearLayout.LayoutParams(dp(22), dp(22)))
         content.addView(TextView(context).apply {
             text = context.getString(item.labelRes)
-            setTextSize(9.5f)
+            setTextSize(11f)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setTextColor(context.getColor(R.color.text_primary))
             gravity = Gravity.CENTER
         })
-        val handle = TextView(context).apply {
-            text = "☰"
-            setTextSize(13f)
-            setTextColor(context.getColor(R.color.text_secondary))
-            gravity = Gravity.CENTER
-        }
+        val handle = UiIcons.grip(context)
         content.addView(handle)
         val view = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

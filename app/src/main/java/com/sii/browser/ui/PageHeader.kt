@@ -39,7 +39,6 @@ object PageHeader {
             typeface = android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL
             )
-            letterSpacing = 0.01f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             gravity = Gravity.CENTER_VERTICAL
@@ -52,7 +51,7 @@ object PageHeader {
         if (actionLabel != null) {
             val action = TextView(context).apply {
                 text = actionLabel
-                setTextSize(13.5f)
+                setTextSize(14f)
                 setTextColor(ThemeAccent.color(context))
                 gravity = Gravity.CENTER
                 setPadding(dp(context, 8), 0, dp(context, 8), 0)

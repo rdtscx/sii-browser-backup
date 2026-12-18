@@ -90,7 +90,7 @@ class ReadLaterFragment : Fragment() {
                 if (item.read) append(" · ").append(getString(R.string.readlater_read))
             }
             maxLines = 1
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(requireContext().getColor(R.color.text_secondary))
         }
         return CardList.column(requireContext()).apply {

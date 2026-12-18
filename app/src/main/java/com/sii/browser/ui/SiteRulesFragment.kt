@@ -111,11 +111,7 @@ class SiteRulesFragment : Fragment() {
                 )
                 setPadding(0, 0, dp(8), 0)
             })
-            addView(TextView(requireContext()).apply {
-                text = "›"
-                setTextSize(18f)
-                setTextColor(requireContext().getColor(R.color.text_secondary))
-            })
+            addView(UiIcons.chevron(requireContext()))
             setOnClickListener {
                 NavAnim.apply(parentFragmentManager.beginTransaction())
                     .replace(R.id.shell_root, SiteRuleDetailFragment().apply {

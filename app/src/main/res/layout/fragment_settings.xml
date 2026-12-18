@@ -33,12 +33,11 @@
             android:fontFamily="sans-serif-medium"
             android:gravity="center_vertical"
             android:includeFontPadding="false"
-            android:letterSpacing="0.01"
             android:maxLines="1"
             android:paddingStart="2dp"
             android:paddingEnd="16dp"
             android:textColor="@color/text_primary"
-            android:textSize="18sp" />
+            android:textSize="17sp" />
     </LinearLayout>
 
     <LinearLayout

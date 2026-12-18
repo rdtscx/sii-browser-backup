@@ -200,18 +200,13 @@ class SettingsFragment : Fragment() {
                 })
                 addView(TextView(requireContext()).apply {
                     text = entry.group
-                    setTextSize(11.5f)
+                    setTextSize(12f)
                     setTextColor(requireContext().getColor(R.color.text_secondary))
-                    alpha = 0.55f
                     setPadding(0, CardList.dp(requireContext(), 3), 0, 0)
                 })
             }
             addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(TextView(requireContext()).apply {
-                text = "›"
-                setTextSize(14f)
-                setTextColor(requireContext().getColor(R.color.text_secondary))
-            })
+            addView(UiIcons.chevron(requireContext()))
             setOnClickListener { openResult(entry) }
         }
     }
@@ -255,19 +250,14 @@ class SettingsFragment : Fragment() {
                 })
                 addView(TextView(requireContext()).apply {
                     setText(descRes)
-                    setTextSize(11.5f)
+                    setTextSize(12f)
                     setTextColor(requireContext().getColor(R.color.text_secondary))
-                    alpha = 0.55f
                     setPadding(0, CardList.dp(requireContext(), 3), 0, 0)
                     setLineSpacing(0f, 1.35f)
                 })
             }
             addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(TextView(requireContext()).apply {
-                text = "›"
-                setTextSize(14f)
-                setTextColor(requireContext().getColor(R.color.text_secondary))
-            })
+            addView(UiIcons.chevron(requireContext()))
             setOnClickListener {
                 val target = if (group == SettingsDetailFragment.VIEW_APPEARANCE) {
                     HomeCustomizeFragment()

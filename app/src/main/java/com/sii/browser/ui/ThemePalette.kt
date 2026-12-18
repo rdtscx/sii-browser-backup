@@ -64,8 +64,8 @@ object ThemePalette {
             else ColorUtils.blendARGB(
                 base, ThemeAccent.color(context), if (night) 0.10f else 0.05f
             )
-            2 -> if (night) 0xFF1D2024.toInt() else 0xFFF3F4F6.toInt()
-            3 -> if (night) 0xFF262A30.toInt() else 0xFFE9EBEF.toInt()
+            2 -> if (night) 0xFF171A1F.toInt() else 0xFFEEF1F4.toInt()
+            3 -> if (night) 0xFF21252B.toInt() else 0xFFE4E8ED.toInt()
             else -> base
         }
     }

@@ -279,7 +279,6 @@ class BookmarkFragment : Fragment() {
             typeface = android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL
             )
-            letterSpacing = 0.01f
             gravity = Gravity.CENTER_VERTICAL
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -353,11 +352,7 @@ class BookmarkFragment : Fragment() {
         }
         row.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val handle = TextView(requireContext()).apply {
-            text = "☰"
-            setTextSize(17f)
-            setTextColor(requireContext().getColor(R.color.text_secondary))
-            gravity = Gravity.CENTER
+        val handle = UiIcons.grip(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(dp(34), iconSize())
             if (!editMode) setOnTouchListener(bookmarkDragListener(item, row, displayedItems, itemRows))
         }
@@ -418,7 +413,7 @@ class BookmarkFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(12) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setColor(colorOf(item.url))
             }
             clipToOutline = true

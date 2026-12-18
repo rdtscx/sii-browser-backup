@@ -152,7 +152,7 @@ class HomePreviewShell(
             addView(TextView(context).apply {
                 text = "S"
                 gravity = Gravity.CENTER
-                setTextSize(10f)
+                setTextSize(11f)
                 setTextColor(Color.WHITE)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -169,7 +169,7 @@ class HomePreviewShell(
             addView(TextView(context).apply {
                 text = "↻"
                 gravity = Gravity.CENTER
-                setTextSize(18f)
+                setTextSize(17f)
                 setTextColor(primary)
             }, LinearLayout.LayoutParams(dp(36), dp(40)))
         }
@@ -290,7 +290,7 @@ class HomePreviewShell(
                 setTextColor(ContextCompat.getColor(context, R.color.text_primary))
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(7).toFloat()
+                    cornerRadius = dp(8).toFloat()
                     setColor(
                         if (index == 0) ContextCompat.getColor(context, R.color.card)
                         else Color.TRANSPARENT
@@ -337,7 +337,7 @@ class HomePreviewShell(
             if (!s.toolbarNoLabel()) {
                 item.addView(TextView(context).apply {
                     text = data.first
-                    setTextSize(8.5f)
+                    setTextSize(11f)
                     setTextColor(ContextCompat.getColor(context, R.color.text_primary))
                     gravity = Gravity.CENTER
                 })
@@ -409,7 +409,7 @@ class HomePreviewShell(
                         if (dark) android.graphics.Color.WHITE
                         else ContextCompat.getColor(context, R.color.text_primary)
                     )
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL), android.graphics.Typeface.NORMAL)
                     layoutParams = LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                     )

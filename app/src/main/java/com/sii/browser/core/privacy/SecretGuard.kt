@@ -151,7 +151,7 @@ object SecretGuard {
             addView(second)
             addView(TextView(context).apply {
                 text = context.getString(R.string.secret_password_forget_note)
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 setPadding(0, dp(context, 10), 0, 0)
             })

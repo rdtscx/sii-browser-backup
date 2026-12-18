@@ -32,10 +32,16 @@ class AiClient {
     /** 一条对话消息。role 为 "user" / "assistant" / "system"。 */
     data class Message(val role: String, val content: String)
 
-    /** 请求进行中的 Call，用于「停止」按钮取消。 */
+    /** 对话请求句柄（供「停止」取消）。与 listModels 分开，避免互相清掉。 */
+    @Volatile
     private var activeCall: Call? = null
 
+    /** 拉取模型列表时的句柄。 */
+    @Volatile
+    private var modelCall: Call? = null
+
     /** 最近一次错误的人类可读描述；成功时为 null。 */
+    @Volatile
     var lastError: String? = null
         private set
 
@@ -57,8 +63,10 @@ class AiClient {
      * @param model    模型名称
      * @param messages 完整消息列表（含 system 与历史）
      * @return 回复文本；失败返回 null，原因见 [lastError]
+     *
+     * 不能用 @Synchronized 串行化：流式读取会持锁最长达 90 秒，
+     * 期间主线程的 cancel() 会被阻塞 → ANR。
      */
-    @Synchronized
     fun chat(endpoint: String, apiKey: String, model: String, messages: List<Message>): String? {
         lastError = null
         val url = normalizeEndpoint(endpoint) ?: run {
@@ -104,12 +112,15 @@ class AiClient {
             lastError = "请求出错：${e.message?.take(80) ?: e.javaClass.simpleName}"
             return null
         } finally {
-            activeCall = null
+            if (activeCall === call) activeCall = null
         }
     }
 
-    /** 取消进行中的请求（「停止」按钮）。 */
-    @Synchronized
+    /** 取消进行中的请求（「停止」按钮）。
+     *
+     * 绝不能加 @Synchronized：流式请求在读 SSE 期间持有该锁（最长 90 秒），
+     * 主线程调 cancel() 就会被阻塞到超时 → 界面卡死 / ANR。
+     */
     fun cancel() {
         activeCall?.cancel()
     }
@@ -126,8 +137,9 @@ class AiClient {
      *
      * @param onDelta 增量文本回调（每次一小段）
      * @return 完整回复文本；失败返回 null，原因见 [lastError]
+     *
+     * 不加 @Synchronized：流式期间会长时间持锁，主线程的 cancel() 会被阻塞。
      */
-    @Synchronized
     fun chatStream(
         endpoint: String,
         apiKey: String,
@@ -203,7 +215,7 @@ class AiClient {
             lastError = "请求出错：${e.message?.take(80) ?: e.javaClass.simpleName}"
             return null
         } finally {
-            activeCall = null
+            if (activeCall === call) activeCall = null
         }
     }
 
@@ -220,7 +232,6 @@ class AiClient {
      *
      * @return 模型 ID 列表（按字母排序）；失败返回 null，原因见 [lastError]
      */
-    @Synchronized
     fun listModels(endpoint: String, apiKey: String): List<String>? {
         lastError = null
         val url = normalizeEndpoint(endpoint)?.removeSuffix("/chat/completions") ?: run {
@@ -231,7 +242,7 @@ class AiClient {
         builder.safeAuth(apiKey)
 
         val call = client.newCall(builder.build())
-        activeCall = call
+        modelCall = call
         try {
             call.execute().use { response ->
                 val text = response.body?.string().orEmpty()
@@ -263,7 +274,7 @@ class AiClient {
             lastError = "拉取失败：${e.message?.take(80) ?: e.javaClass.simpleName}"
             return null
         } finally {
-            activeCall = null
+            if (modelCall === call) modelCall = null
         }
     }
     /** 规范化接口地址：剥掉多余的 /chat/completions 尾巴与末尾斜杠。 */

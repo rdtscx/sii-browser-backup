@@ -785,7 +785,7 @@
     <string name="settings_about_version">版本</string>
     <string name="about_project_desc">用 Kotlin 寫的 Android 瀏覽器（個人專案）：廣告攔截、隱私保護、網頁翻譯、AI 助手、MCP 服務與網路抓包。原生 XML + View 介面，不收集使用者資訊。</string>
     <string name="settings_about_license">第三方許可</string>
-    <string name="settings_about_repo">給個 Star ⭐</string>
+    <string name="settings_about_repo">給個 Star</string>
     <string name="settings_about_repo_copied">倉庫地址已複製</string>
     <string name="about_repo_url" translatable="false">https://github.com/wanwuwww/Sii-Browser</string>
     <string name="settings_license_text">Sii 使用的開源專案：\n\nKotlin Standard Library、Kotlin Coroutines（Apache-2.0）\nAndroidX Core、AppCompat、Fragment、Lifecycle、Activity（Apache-2.0）\nAndroidX DataStore Preferences（Apache-2.0）\nAndroidX Room Runtime / KTX / Compiler（Apache-2.0）\nAndroidX Browser（Apache-2.0）\nAndroidX DocumentFile（Apache-2.0）\nAndroidX Biometric（Apache-2.0）\nAndroidX CameraX Core / Camera2 / Lifecycle / View（Apache-2.0）\nAndroidX Media3（ExoPlayer / HLS / UI）（Apache-2.0）\nZXing Core（Apache-2.0）\nOkHttp、Okio（Apache-2.0）\nGoogle ML Kit Translate / Language ID / Text Recognition（Google ML Kit Terms of Service）\n\n完整清單與版權宣告見倉庫 THIRD_PARTY_LICENSES.md。新增依賴時需同步更新該清單和此頁面。\n\n專案採用非商業許可：禁止商用，需署名，衍生作品需遵守相同約束，詳見 LICENSE。</string>
@@ -1139,6 +1139,9 @@
     <string name="settings_doh_enable">應用程式內 DoH 代理</string>
     <string name="settings_doh_desc">只讓 Sii 的網頁透過加密 DNS 解析，不改系統設定、不需要 VPN</string>
     <string name="settings_doh_provider">DoH 服務商</string>
+    <string name="settings_doh_custom_url">自訂 DoH 位址</string>
+    <string name="settings_doh_custom_url_desc">填支援 application/dns-json 的解析位址，如 https://example.com/resolve</string>
+    <string name="settings_doh_custom_empty">未填寫自訂位址，已回退阿里 DNS</string>
     <string name="settings_doh_status">狀態</string>
     <string name="settings_doh_status_off">未啟用</string>
     <string name="settings_doh_status_running">運行中</string>
@@ -1574,7 +1577,11 @@
     <string name="ai_status_selection">已選取 %1$d 字，作為提問依據</string>
     <string name="ai_send">傳送</string>
     <string name="ai_stop">停止</string>
+    <string name="ai_reply_done_title">AI 回答完成</string>
+    <string name="ai_reply_view">檢視</string>
     <string name="ai_no_model">未設定模型</string>
+    <string name="ai_model_custom">手動輸入模型名稱</string>
+    <string name="ai_model_busy">正在等待 AI 回覆結束</string>
     <string name="ai_status_loading">正在讀取頁面…</string>
     <string name="ai_status_ready">已讀取頁面正文（%1$d 字）· %2$s</string>
     <string name="ai_status_failed">無法取得頁面正文，可手動貼上文字提問</string>
@@ -1623,7 +1630,7 @@
     <string name="settings_ai_presets_edit_title">編輯預設</string>
     <string name="settings_ai_presets_label_hint">按鈕名稱（可留空）</string>
     <string name="settings_ai_presets_prompt_hint">傳送給 AI 的提示詞</string>
-    <string name="about_support">🧋 請我喝杯奶茶</string>
+    <string name="about_support">請我喝杯奶茶</string>
     <string name="about_support_desc">Sii 由一個人獨立開發維護，沒有廣告，也不做資料統計。如果它讓上網這件事順手了一點，可以掃碼請我喝杯奶茶。</string>
     <string name="about_support_alipay">支付寶</string>
     <string name="about_support_wechat">微信支付</string>
@@ -1654,4 +1661,5 @@
     <string name="settings_ai_title">AI 助手</string>
     <string name="settings_ai_off">未啟用</string>
     <string name="settings_ai_about">AI 助手基於當前頁面正文回答問題，可自訂介面位址、模型與預設。</string>
+    <string name="pwd_lock_toggle_on">密碼庫已加鎖</string>
 </resources>

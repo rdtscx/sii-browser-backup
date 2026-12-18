@@ -481,11 +481,11 @@ class SuggestionPopup(
         if (tagRes != null) {
             titleRow.addView(TextView(context).apply {
                 text = context.getString(tagRes)
-                setTextSize(9.5f)
+                setTextSize(11f)
                 setTextColor(accent)
                 setPadding(dp(5), dp(1), dp(5), dp(1))
                 background = GradientDrawable().apply {
-                    cornerRadius = dp(5).toFloat()
+                    cornerRadius = dp(4).toFloat()
                     setColor((0x1F shl 24) or (accent and 0x00FFFFFF))
                 }
             }, LinearLayout.LayoutParams(
@@ -513,7 +513,7 @@ class SuggestionPopup(
         if (subtitle.isNotBlank()) {
             textColumn.addView(TextView(context).apply {
                 text = subtitle
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(secondary)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END

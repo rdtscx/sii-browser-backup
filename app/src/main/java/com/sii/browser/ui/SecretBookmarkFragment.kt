@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -338,14 +339,14 @@ class SecretBookmarkFragment : Fragment() {
             setPadding(dp(4), 0, dp(4), dp(8))
             addView(TextView(context).apply {
                 text = getString(R.string.secret_up_level)
-                setTextSize(13.5f)
+                setTextSize(14f)
                 setTextColor(ThemeAccent.color(context))
                 setPadding(0, dp(6), 0, dp(6))
                 setOnClickListener { goUp() }
             })
             addView(TextView(context).apply {
                 text = folder.title
-                setTextSize(13.5f)
+                setTextSize(14f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -363,10 +364,11 @@ class SecretBookmarkFragment : Fragment() {
     private fun folderRow(folder: BookmarkFolder): View {
         val context = requireContext()
         return CardList.row(context).apply {
-            addView(TextView(context).apply {
-                text = "📁"
-                setTextSize(17f)
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_folder)
+                imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.text_secondary))
                 gravity = Gravity.CENTER
+                scaleType = ImageView.ScaleType.CENTER
                 layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(12) }
             })
             addView(TextView(context).apply {
@@ -396,14 +398,15 @@ class SecretBookmarkFragment : Fragment() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(34), dp(24), dp(24))
         }
-        box.addView(TextView(context).apply {
-            text = "🔒"
-            setTextSize(26f)
-            gravity = Gravity.CENTER
+        box.addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_m_privacy_lock)
+            imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.text_secondary))
+            scaleType = ImageView.ScaleType.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
         })
         box.addView(TextView(context).apply {
             text = getString(R.string.secret_locked)
-            setTextSize(13.5f)
+            setTextSize(14f)
             setTextColor(context.getColor(R.color.text_secondary))
             gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, 0)
@@ -470,7 +473,7 @@ class SecretBookmarkFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(12) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setColor(colorOf(item.url))
             }
             clipToOutline = true

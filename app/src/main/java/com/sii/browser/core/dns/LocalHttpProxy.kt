@@ -15,7 +15,10 @@ import java.util.concurrent.Executors
  * 只监听 127.0.0.1 的 HTTP 代理：CONNECT 走字节隧道（不解密），
  * 普通 HTTP 请求按原样转发；域名解析优先走 DoH。
  */
-class LocalHttpProxy(private val provider: () -> String) {
+class LocalHttpProxy(
+    private val provider: () -> String,
+    private val customUrl: () -> String = { "" }
+) {
 
     private var server: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool()
@@ -183,9 +186,14 @@ class LocalHttpProxy(private val provider: () -> String) {
         val addresses = if (isLocalHost(host)) {
             runCatching { InetAddress.getAllByName(host).toList() }.getOrDefault(emptyList())
         } else {
-            DohClient.resolve(host, provider())
+            DohClient.resolve(host, provider(), customUrl())
         }
-        for (address in addresses) {
+        // 自定义 DoH 解析失败时回退系统解析，避免代理彻底不通。
+        val resolved = addresses.ifEmpty {
+            if (isLocalHost(host)) emptyList()
+            else runCatching { InetAddress.getAllByName(host).toList() }.getOrDefault(emptyList())
+        }
+        for (address in resolved) {
             val socket = Socket()
             val connected = runCatching {
                 socket.connect(InetSocketAddress(address, port), 10_000)

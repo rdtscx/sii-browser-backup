@@ -116,7 +116,7 @@ object CardList {
     /** 卡片外的分组小标题（对齐 .sec-title：12sp、sub 色、16/18/8 内边距）。 */
     fun sectionTitle(context: Context, text: CharSequence): TextView = TextView(context).apply {
         this.text = text
-        setTextSize(12.5f)
+        setTextSize(12f)
         setTextColor(context.getColor(R.color.text_secondary))
         setPadding(dp(context, 18), dp(context, 16), dp(context, 18), dp(context, 8))
     }

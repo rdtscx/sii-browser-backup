@@ -576,6 +576,10 @@ class SettingsDetailFragment : Fragment() {
             val models = withContext(kotlinx.coroutines.Dispatchers.IO) {
                 aiClient.listModels(endpoint, key)
             }
+            if (!models.isNullOrEmpty()) {
+                // 缓存一份供 AI 面板快捷切换（面板内无需再联网拉取）
+                settings.setAiModelList(org.json.JSONArray(models).toString())
+            }
             if (!isAdded) return@launch
             val error = aiClient.lastError
             if (models.isNullOrEmpty()) {
@@ -702,12 +706,12 @@ class SettingsDetailFragment : Fragment() {
         val title = TextView(context).apply {
             text = getString(R.string.settings_ai_key)
             setTextSize(17f)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(context.getColor(R.color.text_primary))
         }
         val desc = TextView(context).apply {
             text = getString(R.string.settings_ai_key_desc)
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(context.getColor(R.color.text_secondary))
             setLineSpacing(0f, 1.3f)
         }
@@ -740,6 +744,7 @@ class SettingsDetailFragment : Fragment() {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             setOnClickListener {
                 settings.setAiApiKey("")
+                settings.setAiModelList("")
                 dialog.dismiss()
                 build()
             }
@@ -747,7 +752,7 @@ class SettingsDetailFragment : Fragment() {
         val saveBtn = TextView(context).apply {
             text = getString(android.R.string.ok)
             setTextSize(14f)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(context.getColor(R.color.accent))
             gravity = android.view.Gravity.CENTER
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -755,6 +760,7 @@ class SettingsDetailFragment : Fragment() {
                 val raw = input.text.toString()
                 val cleaned = raw.filter { it.code in 0x21..0x7E }.trim()
                 settings.setAiApiKey(cleaned)
+                settings.setAiModelList("")
                 if (cleaned != raw.trim()) {
                     // 粘贴时常带入不可见字符，这里明确告知已清理，避免用户以为密钥丢了。
                     Toast.makeText(
@@ -785,17 +791,17 @@ class SettingsDetailFragment : Fragment() {
             column.addView(TextView(context).apply {
                 text = getString(R.string.about_support)
                 setTextSize(15f)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 setTextColor(context.getColor(R.color.accent))
             })
             column.addView(TextView(context).apply {
                 text = getString(R.string.about_support_row_desc)
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 setPadding(0, dpToPx(2), 0, 0)
             })
             addView(column, weightParams())
-            addView(valueView("›"))
+            addView(UiIcons.chevron(requireContext()))
             setOnClickListener { showSupportDialog() }
         }
     }
@@ -817,12 +823,12 @@ class SettingsDetailFragment : Fragment() {
         val title = TextView(context).apply {
             text = getString(R.string.about_support)
             setTextSize(17f)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(context.getColor(R.color.text_primary))
         }
         val desc = TextView(context).apply {
             text = getString(R.string.about_support_desc)
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(context.getColor(R.color.text_secondary))
             setLineSpacing(0f, 1.35f)
         }
@@ -872,8 +878,8 @@ class SettingsDetailFragment : Fragment() {
             )
             segAlipay.setTextColor(if (index == 0) accent else secondary)
             segWechat.setTextColor(if (index == 1) accent else secondary)
-            segAlipay.setTypeface(null, if (index == 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            segWechat.setTypeface(null, if (index == 1) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            segAlipay.setTypeface(null, android.graphics.Typeface.NORMAL)
+            segWechat.setTypeface(null, android.graphics.Typeface.NORMAL)
             image.setImageResource(if (index == 0) R.drawable.ic_qr_alipay else R.drawable.ic_qr_wechat)
             image.contentDescription = getString(
                 if (index == 0) R.string.about_support_alipay else R.string.about_support_wechat
@@ -900,7 +906,7 @@ class SettingsDetailFragment : Fragment() {
 
         val note = TextView(context).apply {
             text = getString(R.string.about_support_note)
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(context.getColor(R.color.text_secondary))
             gravity = android.view.Gravity.CENTER
         }
@@ -945,7 +951,7 @@ class SettingsDetailFragment : Fragment() {
         val closeBtn = TextView(context).apply {
             text = getString(R.string.about_support_close)
             setTextSize(14f)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(context.getColor(R.color.accent))
             gravity = android.view.Gravity.CENTER
             setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -1430,7 +1436,7 @@ class SettingsDetailFragment : Fragment() {
         }
         card(TextView(requireContext()).apply {
             this.text = text
-            setTextSize(10.5f)
+            setTextSize(11f)
             typeface = android.graphics.Typeface.MONOSPACE
             setTextColor(requireContext().getColor(R.color.text_primary))
             setTextIsSelectable(true)
@@ -1844,7 +1850,7 @@ class SettingsDetailFragment : Fragment() {
             row.addView(titleView(labels[key].orEmpty()), weightParams())
             val up = TextView(requireContext()).apply {
                 text = "↑"
-                setTextSize(20f)
+                setTextSize(17f)
                 setTextColor(requireContext().getColor(if (index == 0) R.color.text_secondary else R.color.text_primary))
                 gravity = android.view.Gravity.CENTER
                 setPadding(dpToPx(10), 0, dpToPx(10), 0)
@@ -1858,7 +1864,7 @@ class SettingsDetailFragment : Fragment() {
             }
             val down = TextView(requireContext()).apply {
                 text = "↓"
-                setTextSize(20f)
+                setTextSize(17f)
                 setTextColor(requireContext().getColor(if (index == order.lastIndex) R.color.text_secondary else R.color.text_primary))
                 gravity = android.view.Gravity.CENTER
                 setPadding(dpToPx(10), 0, dpToPx(10), 0)
@@ -2435,7 +2441,7 @@ class SettingsDetailFragment : Fragment() {
 
         card(android.widget.TextView(requireContext()).apply {
             text = getString(R.string.privacy_breakage_hint)
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(requireContext().getColor(R.color.text_secondary))
             setLineSpacing(dpToPx(3).toFloat(), 1.15f)
             setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
@@ -3014,35 +3020,50 @@ class SettingsDetailFragment : Fragment() {
     /** 应用内 DoH：只让 Sii 的网页走加密 DNS，不改系统设置、不需要 VPN。 */
     private fun buildV2Doh() {
         sectionTitle(R.string.settings_doh)
-        card(
-            switchRow(
-                getString(R.string.settings_doh_enable),
-                settings.dohProxyEnabled(),
-                getString(R.string.settings_doh_desc)
-            ) { enabled ->
-                settings.setDohProxyEnabled(enabled)
-                if (enabled) {
-                    com.sii.browser.core.dns.DohProxy.sync(requireContext())
-                } else {
-                    com.sii.browser.core.dns.DohProxy.stop()
-                }
-                build()
-                view?.postDelayed({ if (isAdded) build() }, 600)
-            },
-            choiceRow(
-                getString(R.string.settings_doh_provider),
-                DOH_PROVIDER_NAMES,
-                dohProviderIndex(),
+        val rows = mutableListOf<View>()
+        rows += switchRow(
+            getString(R.string.settings_doh_enable),
+            settings.dohProxyEnabled(),
+            getString(R.string.settings_doh_desc)
+        ) { enabled ->
+            settings.setDohProxyEnabled(enabled)
+            if (enabled) {
+                com.sii.browser.core.dns.DohProxy.sync(requireContext())
+            } else {
+                com.sii.browser.core.dns.DohProxy.stop()
+            }
+            build()
+            view?.postDelayed({ if (isAdded) build() }, 600)
+        }
+        rows += choiceRow(
+            getString(R.string.settings_doh_provider),
+            DOH_PROVIDER_NAMES,
+            dohProviderIndex(),
+            enabled = settings.dohProxyEnabled()
+        ) { index ->
+            settings.setDohProvider(DOH_PROVIDER_TAGS[index])
+            if (settings.dohProxyEnabled()) {
+                com.sii.browser.core.dns.DohProxy.restart(requireContext())
+            }
+            build()
+        }
+        if (settings.dohProvider() == "custom") {
+            rows += textRow(
+                getString(R.string.settings_doh_custom_url),
+                settings.dohCustomUrl(),
                 enabled = settings.dohProxyEnabled()
-            ) { index ->
-                settings.setDohProvider(DOH_PROVIDER_TAGS[index])
+            ) { url ->
+                settings.setDohCustomUrl(url)
+                if (url.isBlank()) toast(getString(R.string.settings_doh_custom_empty))
                 if (settings.dohProxyEnabled()) {
                     com.sii.browser.core.dns.DohProxy.restart(requireContext())
                 }
                 build()
-            },
-            infoRow(getString(R.string.settings_doh_status), dohStatusText())
-        )
+            }
+            rows += descRow(getString(R.string.settings_doh_custom_url_desc))
+        }
+        rows += infoRow(getString(R.string.settings_doh_status), dohStatusText())
+        card(*rows.toTypedArray())
         aboutText(R.string.settings_doh_note)
     }
 
@@ -3484,7 +3505,10 @@ class SettingsDetailFragment : Fragment() {
             textRow(
                 getString(R.string.settings_ai_endpoint),
                 settings.aiEndpoint().orEmpty()
-            ) { settings.setAiEndpoint(it.trim()) },
+            ) {
+                settings.setAiEndpoint(it.trim())
+                settings.setAiModelList("")
+            },
             navRow(
                 getString(R.string.settings_ai_key),
                 maskAiKey(settings.aiApiKey().orEmpty())
@@ -3919,11 +3943,7 @@ class SettingsDetailFragment : Fragment() {
                 isChecked = checkedOf(id)
                 setOnCheckedChangeListener { _, value -> onToggle(id, value) }
             }
-            val handle = TextView(context).apply {
-                text = "☰"
-                setTextSize(16f)
-                setTextColor(context.getColor(R.color.text_secondary))
-                gravity = android.view.Gravity.CENTER_VERTICAL
+            val handle = UiIcons.grip(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dpToPx(28), LinearLayout.LayoutParams.MATCH_PARENT)
             }
             val row = CardList.row(context).apply {
@@ -4323,8 +4343,8 @@ class SettingsDetailFragment : Fragment() {
             arrayOf("MyMemory（免费）", "LibreTranslate（免费）", "Google（非官方）", "自定义", "百度翻译")
         /** 翻译方式：0 关闭 / 1 云翻译 / 2 离线翻译（与 translateMode 取值一致）。 */
         internal val TRANSLATE_MODES = arrayOf("关闭", "云翻译", "离线翻译")
-        private val DOH_PROVIDER_NAMES = arrayOf("阿里 DNS", "腾讯 DNS", "Cloudflare", "Google")
-        private val DOH_PROVIDER_TAGS = arrayOf("ali", "tencent", "cloudflare", "google")
+        private val DOH_PROVIDER_NAMES = arrayOf("阿里 DNS", "腾讯 DNS", "Cloudflare", "Google", "自定义")
+        private val DOH_PROVIDER_TAGS = arrayOf("ali", "tencent", "cloudflare", "google", "custom")
         private val TRANSLATE_CUSTOM_METHOD_NAMES = arrayOf("GET", "POST")
         private val PERMISSION_DEFAULT_NAMES = arrayOf("询问", "允许", "拒绝")
         private val REDIRECT_POLICY_NAMES = arrayOf("询问", "允许", "拒绝")
@@ -5478,7 +5498,7 @@ class SettingsDetailFragment : Fragment() {
                 ),
                 weightParams()
             )
-            addView(valueView("＋"))
+            addView(UiIcons.plus(requireContext()))
             setOnClickListener { addDesktopSite() }
         }
 
@@ -5699,7 +5719,7 @@ class SettingsDetailFragment : Fragment() {
         return CardList.row(requireContext()).apply {
             alpha = if (enabled) 1f else 0.4f
             addView(titleView(title, desc), weightParams())
-            addView(valueView("›"))
+            addView(UiIcons.chevron(requireContext()))
             setOnClickListener { if (enabled) onClick() }
         }
     }
@@ -5751,9 +5771,8 @@ class SettingsDetailFragment : Fragment() {
         if (!desc.isNullOrEmpty()) {
             column.addView(TextView(requireContext()).apply {
                 text = desc
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(requireContext().getColor(R.color.text_secondary))
-                alpha = 0.55f
                 setPadding(0, dpToPx(3), 0, 0)
                 setLineSpacing(0f, 1.35f)
             })

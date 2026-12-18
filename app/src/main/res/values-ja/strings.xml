@@ -785,7 +785,7 @@
     <string name="settings_about_version">バージョン</string>
     <string name="about_project_desc">Kotlin で書かれた Android ブラウザ（個人プロジェクト）：広告ブロック、プライバシー保護、ページ翻訳、AI アシスタント、MCP サービス、通信キャプチャ。ネイティブ XML + View の UI で、ユーザー情報は収集しません。</string>
     <string name="settings_about_license">サードパーティライセンス</string>
-    <string name="settings_about_repo">Star をお願い ⭐</string>
+    <string name="settings_about_repo">Star をお願い</string>
     <string name="settings_about_repo_copied">リポジトリの URL をコピーしました</string>
     <string name="about_repo_url" translatable="false">https://github.com/wanwuwww/Sii-Browser</string>
     <string name="settings_license_text">Sii が使用しているオープンソースプロジェクト：\\n\\nKotlin Standard Library、Kotlin Coroutines（Apache-2.0）\\nAndroidX Core、AppCompat、Fragment、Lifecycle、Activity（Apache-2.0）\\nAndroidX DataStore Preferences（Apache-2.0）\\nAndroidX Room Runtime / KTX / Compiler（Apache-2.0）\\nAndroidX Browser（Apache-2.0）\\nAndroidX DocumentFile（Apache-2.0）\\nAndroidX Biometric（Apache-2.0）\\nAndroidX CameraX Core / Camera2 / Lifecycle / View（Apache-2.0）\\nAndroidX Media3（ExoPlayer / HLS / UI）（Apache-2.0）\\nZXing Core（Apache-2.0）\\nOkHttp、Okio（Apache-2.0）\nGoogle ML Kit Translate / Language ID / Text Recognition（Google ML Kit Terms of Service）\\n\\n完全な一覧と著作権表示はリポジトリの THIRD_PARTY_LICENSES.md を参照してください。依存関係を追加したら、この一覧とこのページも更新してください。\\n\\n本プロジェクトは非商用ライセンスです：商用利用禁止、表示義務あり、派生作品も同じ条件に従う必要があります。詳細は LICENSE を参照してください。</string>
@@ -1139,6 +1139,9 @@
     <string name="settings_doh_enable">アプリ内 DoH プロキシ</string>
     <string name="settings_doh_desc">Sii のページだけ暗号化 DNS で名前解決します。システム設定も VPN も不要</string>
     <string name="settings_doh_provider">DoH プロバイダー</string>
+    <string name="settings_doh_custom_url">カスタム DoH URL</string>
+    <string name="settings_doh_custom_url_desc">application/dns-json 対応のアドレス。例：https://example.com/resolve</string>
+    <string name="settings_doh_custom_empty">カスタム URL が空のため AliDNS に戻しました</string>
     <string name="settings_doh_status">状態</string>
     <string name="settings_doh_status_off">オフ</string>
     <string name="settings_doh_status_running">稼働中</string>
@@ -1572,7 +1575,11 @@
     <string name="ai_status_selection">%1$d 文字を選択中（質問の参考になります）</string>
     <string name="ai_send">送信</string>
     <string name="ai_stop">停止</string>
+    <string name="ai_reply_done_title">AI の回答が完了しました</string>
+    <string name="ai_reply_view">表示</string>
     <string name="ai_no_model">モデル未設定</string>
+    <string name="ai_model_custom">モデル名を手動入力</string>
+    <string name="ai_model_busy">返信の完了を待っています</string>
     <string name="ai_status_loading">ページを読み込み中…</string>
     <string name="ai_status_ready">本文を読み込みました（%1$d 文字）· %2$s</string>
     <string name="ai_status_failed">本文を取得できませんでした。テキストを貼り付けて質問できます</string>
@@ -1621,7 +1628,7 @@
     <string name="settings_ai_presets_edit_title">プリセットを編集</string>
     <string name="settings_ai_presets_label_hint">ボタン名（省略可）</string>
     <string name="settings_ai_presets_prompt_hint">AI に送るプロンプト</string>
-    <string name="about_support">🧋 ミルクティーをおごる</string>
+    <string name="about_support">ミルクティーをおごる</string>
     <string name="about_support_desc">Sii は一人で開発・保守していて、広告も解析もありません。少しでも快適に使えているなら、ミルクティー一杯分をコードから送っていただけると嬉しいです。</string>
     <string name="about_support_alipay">Alipay</string>
     <string name="about_support_wechat">WeChat Pay</string>
@@ -1652,4 +1659,5 @@
     <string name="settings_ai_title">AIアシスタント</string>
     <string name="settings_ai_off">無効</string>
     <string name="settings_ai_about">AIアシスタントは現在のページの内容について回答します。エンドポイント・モデル・プリセットをカスタマイズできます。</string>
+    <string name="pwd_lock_toggle_on">パスワードをロック済み</string>
 </resources>

@@ -17,7 +17,9 @@ object DohDns : Dns {
             ?: return Dns.SYSTEM.lookup(hostname)
         if (!settings.dohProxyEnabled()) return Dns.SYSTEM.lookup(hostname)
         if (isLocal(hostname)) return Dns.SYSTEM.lookup(hostname)
-        val addresses = DohClient.resolve(hostname, settings.dohProvider())
+        val addresses = DohClient.resolve(
+            hostname, settings.dohProvider(), settings.dohCustomUrl()
+        )
         return addresses.ifEmpty { Dns.SYSTEM.lookup(hostname) }
     }
 

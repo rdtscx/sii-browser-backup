@@ -67,7 +67,6 @@
                 android:imeOptions="actionGo"
                 android:includeFontPadding="false"
                 android:inputType="textUri"
-                android:letterSpacing="0.01"
                 android:maxLines="1"
                 android:paddingStart="4dp"
                 android:paddingEnd="8dp"
@@ -113,7 +112,7 @@
                 android:paddingEnd="8dp"
                 android:text="@android:string/cancel"
                 android:textColor="?android:attr/colorAccent"
-                android:textSize="13.5sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -227,6 +226,45 @@
                     android:textSize="16sp" />
             </LinearLayout>
 
+            <!-- AI 回答完成提醒条：面板收起时回答跑完显示，点击直接打开 AI 助手 -->
+            <LinearLayout
+                android:id="@+id/ai_reply_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_hint_bar"
+                android:elevation="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/ai_reply_bar_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="@string/ai_reply_done_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/ai_reply_bar_action"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/ai_reply_view"
+                    android:textColor="?android:attr/colorAccent"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
             <!-- 下载提示条：有任务进行中/刚完成时显示，点击跳下载页 -->
             <LinearLayout
                 android:id="@+id/download_bar"
@@ -262,7 +300,7 @@
                     android:paddingVertical="6dp"
                     android:text="@string/download_bar_view"
                     android:textColor="?android:attr/colorAccent"
-                    android:textSize="12.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- 朗读浮条（对应 index.html #ttsBar） -->
@@ -298,7 +336,7 @@
                     android:paddingVertical="6dp"
                     android:text="@string/tts_rate"
                     android:textColor="?android:attr/colorAccent"
-                    android:textSize="12.5sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/tts_settings"
@@ -308,7 +346,7 @@
                     android:paddingVertical="6dp"
                     android:text="@string/tts_settings"
                     android:textColor="?android:attr/colorAccent"
-                    android:textSize="12.5sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/tts_stop"
@@ -318,7 +356,7 @@
                     android:paddingVertical="6dp"
                     android:text="@string/tts_stop"
                     android:textColor="@color/text_primary"
-                    android:textSize="12.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <View
@@ -438,7 +476,7 @@
                     android:paddingVertical="6dp"
                     android:text="@string/site_info_tip_got_it"
                     android:textColor="?android:attr/colorAccent"
-                    android:textSize="12.5sp" />
+                    android:textSize="12sp" />
 
                 <ImageView
                     android:id="@+id/site_info_tip_close"
@@ -521,8 +559,8 @@
                         android:paddingTop="5dp"
                         android:text="1"
                         android:textColor="@color/text_primary"
-                        android:textSize="8.6sp"
-                        android:textStyle="bold" />
+                        android:textSize="11sp"
+                        android:fontFamily="sans-serif-medium" />
                 </FrameLayout>
 
                 <TextView style="@style/ToolbarLabel" android:text="@string/tab_label" />
@@ -707,10 +745,10 @@
                 android:paddingStart="18dp"
                 android:paddingEnd="18dp"
                 android:paddingBottom="10dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/tabs_title"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="15sp" />
 
             <ScrollView
                 android:id="@+id/tabs_scroll"
@@ -814,10 +852,10 @@
                     android:id="@+id/menu_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
                     android:text="@string/menu"
                     android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="15sp" />
 
                 <!-- 长按提示：标题与「设置」之间，可点击关闭 -->
                 <TextView

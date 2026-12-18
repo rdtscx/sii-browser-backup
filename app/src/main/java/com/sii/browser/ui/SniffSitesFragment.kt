@@ -124,9 +124,8 @@ class SniffSitesFragment : Fragment() {
                     })
                     addView(TextView(context).apply {
                         text = context.getString(R.string.settings_sniff_desc)
-                        setTextSize(12.5f)
+                        setTextSize(12f)
                         setTextColor(context.getColor(R.color.text_secondary))
-                        alpha = 0.55f
                         setLineSpacing(0f, 1.35f)
                         setPadding(0, dp(3), 0, 0)
                     })

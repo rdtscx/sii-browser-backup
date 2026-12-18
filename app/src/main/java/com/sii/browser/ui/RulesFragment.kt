@@ -221,7 +221,7 @@ class RulesFragment : Fragment() {
             })
             addView(TextView(requireContext()).apply {
                 text = subtitle
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(requireContext().getColor(R.color.text_secondary))
                 setPadding(0, dp(2), 0, 0)
             })
@@ -254,7 +254,7 @@ class RulesFragment : Fragment() {
                 })
                 addView(TextView(requireContext()).apply {
                     text = subtitle
-                    setTextSize(11.5f)
+                    setTextSize(12f)
                     setTextColor(requireContext().getColor(R.color.text_secondary))
                     setPadding(0, dp(2), 0, 0)
                 })
@@ -262,11 +262,7 @@ class RulesFragment : Fragment() {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
                 )
             })
-            addView(TextView(requireContext()).apply {
-                text = "›"
-                setTextSize(18f)
-                setTextColor(requireContext().getColor(R.color.text_secondary))
-            })
+            addView(UiIcons.chevron(requireContext()))
             setOnClickListener { onClick() }
         }
 
