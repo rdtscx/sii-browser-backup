@@ -39,7 +39,9 @@ class AiChatPanel(
     /** 当前页标题，用于上下文与展示。 */
     private val pageTitle: () -> String,
     /** 打开 AI 设置页（未配置时引导跳转）。 */
-    private val openSettings: () -> Unit
+    private val openSettings: () -> Unit,
+    /** 面板已收起时回答完成：由宿主弹出底部提醒浮条（点了直接回到 AI 助手）。 */
+    private val onReplyDoneInBackground: () -> Unit = {}
 ) {
 
     private val client = AiClient()
@@ -61,6 +63,21 @@ class AiChatPanel(
     private var sendButton: TextView? = null
     private var pageTitleView: TextView? = null
     private var statusView: TextView? = null
+
+    /** 正在回答的问题（流式进行中；null = 空闲）。面板收起期间不清。 */
+    private var streamQuestion: String? = null
+
+    /** 流式已收到的增量文本：面板收起期间继续累积，重开时恢复。 */
+    private val streamText = StringBuilder()
+
+    /** 当前挂载的流式气泡；面板收起时为 null，回答仍在后台继续。 */
+    private var streamBubble: StreamingBubble? = null
+
+    /** 面板收起期间发生的错误，重开时补显示。 */
+    private var pendingError: String? = null
+
+    /** 会话代数：切页/清会话时递增，旧请求的回调据此丢弃。 */
+    private var sessionGen = 0
 
     private val settings get() = AppServices.settings
 
@@ -89,7 +106,7 @@ class AiChatPanel(
      * 直到浏览器切换页面（BrowserFragment 在导航时调 [resetSession]）才清空。
      */
     fun show(host: FrameLayout) {
-        hide()
+        hide(background = false)
         val view = buildPanel()
         host.addView(
             view,
@@ -115,25 +132,48 @@ class AiChatPanel(
                 }
             }
         }
+        // 面板收起期间产生的错误，重开时补显示。
+        pendingError?.let { err ->
+            pendingError = null
+            appendBubble(err, isUser = false, isError = true)
+        }
+        // 回答还在进行：补回提问与流式气泡，展示已收到的部分，发送键切「停止」。
+        streamQuestion?.let { q ->
+            appendBubble(q, isUser = true)
+            val bubble = appendStreamingBubble()
+            streamBubble = bubble
+            if (streamText.isNotEmpty()) bubble.updateText(streamText.toString())
+            setBusy(true)
+        }
         ensurePageText()
     }
 
-    /** 只收起浮窗；会话数据保留，下次 [show] 恢复聊天记录。 */
+    /**
+     * 只收起浮窗（不打断正在进行的回答）；会话数据保留，下次 [show] 恢复聊天记录。
+     * 只有「停止」按钮或离开当前页（[resetSession]）才取消请求。
+     */
     fun dismiss() {
         hide()
     }
 
-    private fun hide() {
-        client.cancel()
+    private fun hide(background: Boolean = true) {
+        // 不 cancel：点 X / 返回键只是收起面板，回答继续在后台跑。
+        streamBubble = null
         panelView?.let { (it.parent as? ViewGroup)?.removeView(it) }
         panelView = null
     }
 
     /**
      * 清空会话：切换页面 / 关闭标签时由 BrowserFragment 调用。
-     * 页面变了，旧页的正文与对话上下文不再有意义。
+     * 页面变了，旧页的正文与对话上下文不再有意义 —— 进行中的回答也停止。
      */
     fun resetSession() {
+        client.cancel()
+        sessionGen++
+        // 先清流式状态再 hide()：离开页面不是「后台继续」，不发完成提醒。
+        streamQuestion = null
+        streamText.setLength(0)
+        pendingError = null
         hide()
         history.clear()
         chatFlow?.removeAllViews()
@@ -252,43 +292,64 @@ class AiChatPanel(
             setPadding(dp(6), dp(4), dp(6), dp(2))
         }
 
-        // 标题行：AI 助手 + 模型名 + 关闭
+        // 标题行：左侧「AI 助手」，中间「模型名」，右侧关闭（两侧等宽让模型名居中）
         val head = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(8), dp(6))
+            setPadding(dp(16), dp(10), dp(16), dp(8))
         }
-        head.addView(TextView(context).apply {
+        val titleBox = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        titleBox.addView(TextView(context).apply {
             text = context.getString(R.string.ai_panel_title)
             setTextSize(15f)
             setTextColor(context.getColor(R.color.text_primary))
             typeface = android.graphics.Typeface.create(
                 "sans-serif-medium", android.graphics.Typeface.NORMAL
             )
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
+        head.addView(titleBox)
+        // 模型名胶囊：标题行中间（点击切换，长按去设置）
         pageTitleView = TextView(context).apply {
-            setTextSize(11.5f)
-            setTextColor(context.getColor(R.color.text_secondary))
-            alpha = 0.7f
-            setPadding(dp(6), dp(4), dp(6), dp(4))
-            setOnClickListener { openSettings() }
+            setTextSize(12f)
+            setTextColor(ThemeAccent.color(context))
+            typeface = android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL
+            )
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+            setBackgroundResource(R.drawable.bg_accent_soft)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = dp(160)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setOnClickListener { showModelPicker() }
+            setOnLongClickListener {
+                openSettings()
+                true
+            }
         }
         head.addView(pageTitleView)
-        head.addView(TextView(context).apply {
-            text = "✕"
-            setTextSize(16f)
-            setTextColor(context.getColor(R.color.text_secondary))
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
-            setOnClickListener { dismiss() }
-        })
+        val closeBox = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            addView(UiIcons.close(context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+                setOnClickListener { dismiss() }
+            })
+        }
+        head.addView(closeBox)
         root.addView(head)
 
         // 预设动作行
         val chips = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(16), dp(2), dp(16), dp(8))
         }
         // 芯片行横向滚动：自定义预设多了也不挤。
         val chipScroll = android.widget.HorizontalScrollView(context).apply {
@@ -298,15 +359,15 @@ class AiChatPanel(
         presets().forEach { (label, prompt) ->
             chips.addView(TextView(context).apply {
                 text = label
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(ThemeAccent.color(context))
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(7), dp(14), dp(7))
-                setBackgroundResource(R.drawable.bg_card)
+                setBackgroundResource(R.drawable.bg_accent_soft)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(8) }
+                ).apply { marginEnd = dp(7) }
                 setOnClickListener { send(prompt) }
             })
         }
@@ -314,16 +375,16 @@ class AiChatPanel(
 
         // 正文状态行
         statusView = TextView(context).apply {
-            setTextSize(11.5f)
+            setTextSize(11f)
             setTextColor(context.getColor(R.color.text_secondary))
-            setPadding(dp(14), dp(4), dp(14), dp(4))
+            setPadding(dp(16), dp(0), dp(16), dp(6))
         }
         root.addView(statusView)
 
         // 对话流
         chatFlow = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setPadding(dp(14), dp(6), dp(14), dp(6))
         }
         chatScroll = ScrollView(context).apply { addView(chatFlow) }
         root.addView(
@@ -337,16 +398,18 @@ class AiChatPanel(
         val inputRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
         }
         input = EditText(context).apply {
             hint = context.getString(R.string.ai_input_hint)
-            background = null
+            // 统一圆角输入框：细描边 + 底色，跟设置页输入风格一致
+            setBackgroundResource(R.drawable.bg_input_field)
             setSingleLine(false)
             maxLines = 3
             setTextSize(14f)
             setTextColor(context.getColor(R.color.text_primary))
             setHintTextColor(context.getColor(R.color.text_secondary))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -366,7 +429,7 @@ class AiChatPanel(
         )
         sendButton = TextView(context).apply {
             text = context.getString(R.string.ai_send)
-            setTextSize(13.5f)
+            setTextSize(14f)
             setTextColor(ThemeAccent.color(context))
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(8), dp(4), dp(8))
@@ -374,7 +437,10 @@ class AiChatPanel(
             alpha = ALPHA_DISABLED
             setOnClickListener { sendFreeForm() }
         }
-        inputRow.addView(sendButton)
+        inputRow.addView(sendButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginStart = dp(8) })
         root.addView(inputRow)
 
         // 未配置：引导卡覆盖输入区；已配置但历史为空显示欢迎语。
@@ -391,7 +457,7 @@ class AiChatPanel(
     /** 已配置但还没问过：一句话欢迎，填充空对话区。 */
     private fun buildWelcome(): View = TextView(context).apply {
         text = context.getString(R.string.ai_welcome)
-        setTextSize(12.5f)
+        setTextSize(12f)
         setTextColor(context.getColor(R.color.text_secondary))
         gravity = Gravity.CENTER
         setLineSpacing(0f, 1.5f)
@@ -417,7 +483,7 @@ class AiChatPanel(
             })
             addView(TextView(context).apply {
                 text = context.getString(R.string.ai_onboard_body)
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 setLineSpacing(0f, 1.5f)
                 gravity = Gravity.CENTER
@@ -425,7 +491,7 @@ class AiChatPanel(
             })
             addView(TextView(context).apply {
                 text = context.getString(R.string.ai_onboard_go_settings)
-                setTextSize(13.5f)
+                setTextSize(14f)
                 setTextColor(ThemeAccent.color(context))
                 gravity = Gravity.CENTER
                 setPadding(dp(22), dp(10), dp(22), dp(10))
@@ -462,6 +528,84 @@ class AiChatPanel(
     private fun refreshHeader() {
         pageTitleView?.text = (settings.aiModel() ?: context.getString(R.string.ai_no_model))
         updateStatusLine()
+    }
+
+    // ---- 模型快捷切换 ----
+
+    /** 缓存的模型列表 JSON；空表示还没拉取过。 */
+    private fun cachedModels(): List<String> = runCatching {
+        val arr = org.json.JSONArray(settings.aiModelList().orEmpty())
+        (0 until arr.length()).mapNotNull { i ->
+            arr.optString(i).takeIf { it.isNotBlank() }
+        }
+    }.getOrDefault(emptyList())
+
+    /** 点模型名：已缓存就直接弹列表，否则拉一次再弹；拉不到就手输。 */
+    private fun showModelPicker() {
+        if (!configured()) {
+            openSettings()
+            return
+        }
+        if (client.busy) {
+            Toast.makeText(context, R.string.ai_model_busy, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cached = cachedModels()
+        if (cached.isNotEmpty()) {
+            showModelList(cached)
+            return
+        }
+        Toast.makeText(context, R.string.settings_ai_model_loading, Toast.LENGTH_SHORT).show()
+        lifecycleOwner.lifecycleScope.launch {
+            val models = withContext(Dispatchers.IO) {
+                client.listModels(settings.aiEndpoint().orEmpty(), settings.aiApiKey().orEmpty())
+            }
+            if (!isShowing) return@launch
+            if (models.isNullOrEmpty()) {
+                showManualModelDialog()
+                return@launch
+            }
+            settings.setAiModelList(org.json.JSONArray(models).toString())
+            showModelList(models)
+        }
+    }
+
+    private fun showModelList(models: List<String>) {
+        val current = settings.aiModel().orEmpty()
+        val labels = models.map { if (it == current) "● $it" else it }.toTypedArray()
+        val options = labels + context.getString(R.string.ai_model_custom)
+        android.app.AlertDialog.Builder(context)
+            .setTitle(context.getString(R.string.settings_ai_model_pick_title, models.size))
+            .setItems(options) { _, which ->
+                if (which < models.size) {
+                    settings.setAiModel(models[which])
+                    refreshHeader()
+                } else {
+                    showManualModelDialog()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showManualModelDialog() {
+        val input = EditText(context).apply {
+            setText(settings.aiModel().orEmpty())
+            hint = context.getString(R.string.settings_ai_model_hint)
+            setSingleLine(true)
+        }
+        android.app.AlertDialog.Builder(context)
+            .setTitle(R.string.ai_model_custom)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    settings.setAiModel(name)
+                    refreshHeader()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun updateStatusLine() {
@@ -539,30 +683,44 @@ class AiChatPanel(
         setBusy(true)
         // 先建一个空的 AI 气泡，边收边填。
         val bubble = appendStreamingBubble()
-        val buffer = StringBuilder()
+        val gen = sessionGen
+        streamQuestion = question
+        streamText.setLength(0)
+        streamBubble = bubble
         lifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
             val reply = withContext(Dispatchers.IO) {
                 client.chatStream(endpoint, key, model, messages) { delta ->
                     // 增量在 IO 线程到达，交给主线程刷新。
+                    // 面板收起也继续累积，重开时恢复显示。
                     lifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
-                        if (!isShowing) return@launch
-                        buffer.append(delta)
-                        bubble.updateText(buffer.toString())
+                        if (gen != sessionGen) return@launch
+                        streamText.append(delta)
+                        streamBubble?.updateText(streamText.toString())
                     }
                 }
             }
-            setBusy(false)
-            if (!isShowing) return@launch
+            // 会话已重置（切页/关标签）：结果属于旧会话，丢弃。
+            if (gen != sessionGen) return@launch
+            if (isShowing) setBusy(false)
             if (reply != null && reply.isNotBlank()) {
                 history.add(AiClient.Message("user", question))
                 history.add(AiClient.Message("assistant", reply))
                 while (history.size > HISTORY_KEEP) history.removeAt(0)
-                bubble.finish(reply)
+                streamBubble?.finish(reply)
+                // 面板已收起：回答完成弹底部浮条提醒，点了直接回到 AI 助手。
+                if (!isShowing) onReplyDoneInBackground()
             } else {
-                // 没拿到内容：删掉空气泡，改为显示错误。
-                bubble.discard()
-                client.lastError?.let { appendBubble(it, isUser = false, isError = true) }
+                // 没拿到内容：删掉空气泡；有错误就显示（面板收起时留到重开再显示）。
+                streamBubble?.discard()
+                val err = client.lastError
+                if (err != null) {
+                    if (isShowing) appendBubble(err, isUser = false, isError = true)
+                    else pendingError = err
+                }
             }
+            streamBubble = null
+            streamQuestion = null
+            streamText.setLength(0)
         }
     }
 
@@ -580,7 +738,7 @@ class AiChatPanel(
             // 停止态：全不透明 + 主色淡底，一眼看出可点。
             button.isEnabled = true
             button.alpha = 1f
-            button.setTypeface(button.typeface, android.graphics.Typeface.BOLD)
+            button.setTypeface(button.typeface, android.graphics.Typeface.NORMAL)
             button.setBackgroundResource(R.drawable.bg_accent_soft)
             button.setPadding(dp(14), dp(8), dp(14), dp(8))
             button.setOnClickListener { client.cancel() }
@@ -606,28 +764,33 @@ class AiChatPanel(
                 else com.sii.browser.core.ai.AiMarkdown.render(
                     text, ThemeAccent.color(context)
                 )
-            setTextSize(13.5f)
+            setTextSize(14f)
             setTextColor(
                 when {
                     isError -> context.getColor(R.color.danger)
-                    isUser -> context.getColor(R.color.text_secondary)
+                    isUser -> context.getColor(R.color.text_primary)
                     else -> context.getColor(R.color.text_primary)
                 }
             )
-            setLineSpacing(0f, 1.4f)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setLineSpacing(0f, 1.45f)
+            setPadding(dp(13), dp(10), dp(13), dp(10))
             setTextIsSelectable(!isUser && !isError)
             setBackgroundResource(
                 when {
                     isError -> R.drawable.bg_card
-                    isUser -> R.drawable.bg_hint_bar
+                    isUser -> R.drawable.bg_accent_soft
                     else -> R.drawable.bg_card
                 }
             )
+            // 用户气泡靠右收窄；AI 气泡占满整行（图文长回复更好读）。
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
+                if (isUser) ViewGroup.LayoutParams.WRAP_CONTENT
+                else ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(6) }
+            ).apply {
+                topMargin = dp(6)
+                if (isUser) gravity = Gravity.END
+            }
             // 非用户气泡：长按复制 / 分享（复制的是 Markdown 原文）
             if (!isUser && !isError) {
                 setOnLongClickListener {
@@ -650,10 +813,10 @@ class AiChatPanel(
         val flow = chatFlow ?: return StreamingBubble(null)
         val context = context
         val view = TextView(context).apply {
-            setTextSize(13.5f)
+            setTextSize(14f)
             setTextColor(context.getColor(R.color.text_secondary))
-            setLineSpacing(0f, 1.4f)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setLineSpacing(0f, 1.45f)
+            setPadding(dp(13), dp(10), dp(13), dp(10))
             setBackgroundResource(R.drawable.bg_card)
             // 占位提示，避免等待时看起来像卡住。
             text = context.getString(R.string.ai_thinking)

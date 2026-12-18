@@ -1,17 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 设计系统（index.html .dark 变量） -->
+    <!-- 设计 token（深色 · 墨与夜读）：墨蓝中性色阶，层次靠表面阶梯 + 细线，不靠阴影。 -->
+    <!-- 页面 #0F1114 / 卡片 #171A1F / 抬升 #21252B；细线 #282D34 -->
     <color name="bg">#FF121417</color>
     <color name="bg_page">#FF000000</color>
-    <color name="card">#FF1D2024</color>
-    <color name="card_page">#FF1D2024</color>
-    <color name="text_primary">#FFE8EAED</color>
-    <color name="text_secondary">#FF9AA0A8</color>
+    <color name="card">#FF171A1F</color>
+    <color name="card_page">#FF171A1F</color>
+    <color name="toolbar_bg">#FF000000</color>
+    <color name="text_primary">#FFE9EBEE</color>
+    <color name="text_secondary">#FF9BA2AC</color>
     <color name="menu_icon">#FFC7CBD1</color>
     <color name="icon_primary">#FFF2F3F5</color>
-    <color name="line">#FF2A2E34</color>
-    <color name="toolbar_bg">#FF000000</color>
+    <color name="line">#FF282D34</color>
+    <!-- 深色主色：卡片上 5.78:1，淡底上 4.92:1 -->
     <color name="accent">#FF5B93F7</color>
+    <color name="accent_green">#FF34C28F</color>
+    <color name="accent_orange">#FFF2984A</color>
+    <color name="accent_purple">#FF8A6FF0</color>
     <color name="accent_soft">#FF22304A</color>
     <color name="accent_soft_green">#FF1B352C</color>
     <color name="accent_soft_orange">#FF3A2A1A</color>
@@ -23,7 +28,7 @@
     <color name="tab_normal">@color/card</color>
     <color name="tab_selected">@color/accent_soft</color>
     <color name="dialog_bg">#CC1A1A1E</color>
-    <color name="home_glass">#F21D2024</color>
+    <color name="home_glass">#F2171A1F</color>
     <color name="home_glass_line">#24FFFFFF</color>
     <color name="on_dark_primary">#FFF2F3F5</color>
     <color name="on_dark_secondary">#FF9AA0A8</color>

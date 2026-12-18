@@ -142,6 +142,7 @@ object SettingsDefaults {
     const val AI_ENDPOINT = "https://api.deepseek.com/v1"
     const val AI_API_KEY = ""
     const val AI_MODEL = "deepseek-chat"
+    const val AI_MODEL_LIST = ""
     const val AI_ONBOARDED = false
     const val AI_CUSTOM_PRESETS = ""
     const val HOME_LOGO_ICON_SHOW = true
@@ -163,6 +164,7 @@ object SettingsDefaults {
     /** 应用内 DoH 代理：默认关。 */
     const val DOH_PROXY_ENABLED = false
     const val DOH_PROVIDER = "ali"
+    const val DOH_CUSTOM_URL = ""
 
     /** 文本翻译引擎：0 本地 / 1 云端。 */
     const val TEXT_TRANSLATE_ENGINE = 0

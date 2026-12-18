@@ -1538,7 +1538,18 @@ class HomePanel(
 
     private fun addView(): View = cell().apply {
         pressable(this)
-        addView(iconView("＋", null))
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_plus)
+            imageTintList = android.content.res.ColorStateList.valueOf(context.getColor(R.color.text_secondary))
+            scaleType = ImageView.ScaleType.CENTER
+            val size = when (AppServices.settings.homeIconSize()) { 0 -> 40; 2 -> 56; else -> 48 }
+            layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(0)
+                setStroke(dp(1), context.getColor(R.color.line))
+            }
+        })
         addView(labelView(context.getString(R.string.home_sites_add)))
         setOnClickListener { showAddDialog() }
     }
@@ -1576,7 +1587,7 @@ class HomePanel(
                         0 -> 0
                         1 -> 8
                         3 -> 20
-                        else -> 14
+                        else -> 12
                     }
                 ).toFloat()
             }
@@ -1598,11 +1609,11 @@ class HomePanel(
         ).apply { topMargin = dp(6) }
     }
 
-    private fun removeBadge(id: Long): TextView = TextView(context).apply {
-        text = "×"
-        textSize = 12f
-        gravity = Gravity.CENTER
-        setTextColor(Color.WHITE)
+    private fun removeBadge(id: Long): ImageView = ImageView(context).apply {
+        setImageResource(R.drawable.ic_close)
+        imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+        scaleType = ImageView.ScaleType.CENTER
+        setPadding(dp(2), dp(2), dp(2), dp(2))
         layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { topMargin = dp(4) }
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL

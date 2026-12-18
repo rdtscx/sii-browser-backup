@@ -167,7 +167,7 @@ object OverlayManager {
         row.addView(TextView(context).apply {
             this.text = "×"
             setTextColor(0xFFB8BEC7.toInt())
-            textSize = 18f
+            textSize = 17f
             setPadding(dp(12), 0, dp(4), 0)
             setOnClickListener { onClose() }
         })
@@ -220,7 +220,7 @@ object OverlayManager {
         val screenW = context.resources.displayMetrics.widthPixels
         val ball = TextView(context).apply {
             text = "文"
-            this.textSize = 18f
+            this.textSize = 17f
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
             background = GradientDrawable(

@@ -279,6 +279,11 @@ interface AppearanceSettings {
     fun aiModel(): String?
     fun setAiModel(value: String?)
 
+    /** 上次拉取到的模型列表缓存（JSON 数组），供 AI 面板快捷切换。 */
+    fun aiModelList(): String
+
+    fun setAiModelList(value: String?)
+
     /** 是否已看过 AI 隐私说明（开启开关时弹一次）。 */
     fun aiOnboarded(): Boolean
     fun setAiOnboarded(value: Boolean)
@@ -1167,10 +1172,15 @@ interface WebPageSettings {
 
     fun setDohProxyEnabled(value: Boolean)
 
-    /** DoH 服务商：ali / tencent / cloudflare / google。 */
+    /** DoH 服务商：ali / tencent / cloudflare / google / custom。 */
     fun dohProvider(): String
 
     fun setDohProvider(value: String)
+
+    /** 自定义 DoH 地址（provider 为 custom 时使用）。 */
+    fun dohCustomUrl(): String
+
+    fun setDohCustomUrl(value: String)
 
     fun privacyTracking(): Boolean
 

@@ -139,11 +139,9 @@ class DockProgressDrawable(
     }
 
     /** 是否播放停滞流光；由调用方按「进度是否停滞」判断，不要全程常开。 */
+    /** 保留接口：已去掉循环流光，不再启动动画。 */
     fun setRunning(running: Boolean) {
-        if (this.running == running) return
-        this.running = running
-        if (running) startAnimator() else stopAnimator()
-        invalidateHost()
+        this.running = false
     }
 
     /** 离开界面时停掉动画，避免 Drawable 被持有后仍在跑帧。 */
@@ -275,20 +273,6 @@ class DockProgressDrawable(
             )
             canvas.drawPath(path, fillPaint)
 
-            if (running) {
-                // 流光在已填充段内扫过：主色饱和，白光对比够，不需要暗带补偿。
-                val band = bandWidth
-                val travel = length + band
-                val x = left - band + travel * phase
-                glossMatrix.setTranslate(x, 0f)
-                glossPaint.shader?.setLocalMatrix(glossMatrix)
-                glossPaint.alpha = alphaScale
-
-                val glowSave = canvas.save()
-                canvas.clipRect(left, top, right, bottom)
-                canvas.drawRect(left, top, right, bottom, glossPaint)
-                canvas.restoreToCount(glowSave)
-            }
         }
     }
 

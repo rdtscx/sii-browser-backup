@@ -785,7 +785,7 @@ Warning: the exported file is plain text. Any app can read it, and cloud or chat
     <string name="settings_about_version">Version</string>
     <string name="about_project_desc">An Android browser written in Kotlin (personal project): ad blocking, privacy protection, page translation, AI assistant, MCP service and network capture. Native XML + View UI, no user data collection.</string>
     <string name="settings_about_license">Third-party licenses</string>
-    <string name="settings_about_repo">Star on GitHub ⭐</string>
+    <string name="settings_about_repo">Star on GitHub</string>
     <string name="settings_about_repo_copied">Repository URL copied</string>
     <string name="settings_license_text">Open source projects used by Sii:\n\nKotlin Standard Library, Kotlin Coroutines (Apache-2.0)\nAndroidX Core, AppCompat, Fragment, Lifecycle, Activity (Apache-2.0)\nAndroidX DataStore Preferences (Apache-2.0)\nAndroidX Room Runtime / KTX / Compiler (Apache-2.0)\nAndroidX Browser (Apache-2.0)\nAndroidX DocumentFile (Apache-2.0)\nAndroidX Biometric (Apache-2.0)\nAndroidX CameraX Core / Camera2 / Lifecycle / View (Apache-2.0)\nAndroidX Media3 (ExoPlayer / HLS / UI) (Apache-2.0)\nZXing Core (Apache-2.0)\nOkHttp, Okio (Apache-2.0)\n\nSee THIRD_PARTY_LICENSES.md in the repository for the full list and copyright notices. Update that list and this page when adding dependencies.\n\nIt uses a non-commercial license: no commercial use, attribution required, derivatives must follow the same terms. See LICENSE for details.</string>
     <string name="settings_site_rules">Individual site settings</string>
@@ -1138,6 +1138,9 @@ Warning: the exported file is plain text. Any app can read it, and cloud or chat
     <string name="settings_doh_enable">In-app DoH proxy</string>
     <string name="settings_doh_desc">Resolve Sii web pages through encrypted DNS only; no system changes, no VPN</string>
     <string name="settings_doh_provider">DoH provider</string>
+    <string name="settings_doh_custom_url">Custom DoH URL</string>
+    <string name="settings_doh_custom_url_desc">A resolver supporting application/dns-json, e.g. https://example.com/resolve</string>
+    <string name="settings_doh_custom_empty">Custom URL is empty, fell back to AliDNS</string>
     <string name="settings_doh_status">Status</string>
     <string name="settings_doh_status_off">Off</string>
     <string name="settings_doh_status_running">Running</string>
@@ -1576,7 +1579,11 @@ Warning: the exported file is plain text. Any app can read it, and cloud or chat
     <string name="ai_status_selection">%1$d chars selected, used as context</string>
     <string name="ai_send">Send</string>
     <string name="ai_stop">Stop</string>
+    <string name="ai_reply_done_title">AI reply ready</string>
+    <string name="ai_reply_view">View</string>
     <string name="ai_no_model">No model set</string>
+    <string name="ai_model_custom">Enter model manually</string>
+    <string name="ai_model_busy">Waiting for the current reply to finish</string>
     <string name="ai_status_loading">Reading page…</string>
     <string name="ai_status_ready">Page text loaded (%1$d chars) · %2$s</string>
     <string name="ai_status_failed">Could not read page text; paste text to ask instead</string>
@@ -1625,7 +1632,7 @@ You can enter the model name manually.</string>
     <string name="settings_ai_presets_edit_title">Edit preset</string>
     <string name="settings_ai_presets_label_hint">Button label (optional)</string>
     <string name="settings_ai_presets_prompt_hint">Prompt sent to the AI</string>
-    <string name="about_support">🧋 Buy me a bubble tea</string>
+    <string name="about_support">Buy me a bubble tea</string>
     <string name="about_support_desc">Sii is built and maintained by one person, with no ads and no analytics. If it makes your browsing a little smoother, you can buy me a bubble tea by scanning the code.</string>
     <string name="about_support_alipay">Alipay</string>
     <string name="about_support_wechat">WeChat Pay</string>
@@ -1656,4 +1663,5 @@ You can enter the model name manually.</string>
     <string name="settings_ai_title">AI Assistant</string>
     <string name="settings_ai_off">Off</string>
     <string name="settings_ai_about">The AI assistant answers questions about the current page. Customize the endpoint, model and presets.</string>
+    <string name="pwd_lock_toggle_on">Password vault locked</string>
 </resources>

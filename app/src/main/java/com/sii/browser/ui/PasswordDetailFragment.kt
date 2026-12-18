@@ -76,7 +76,7 @@ class PasswordDetailFragment : Fragment() {
         )
         showToggle = TextView(context).apply {
             text = getString(R.string.pwd_show)
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(ThemeAccent.color(context))
             setPadding(dp(10), dp(8), dp(10), dp(8))
             setOnClickListener { setPasswordVisible(!passwordVisible) }

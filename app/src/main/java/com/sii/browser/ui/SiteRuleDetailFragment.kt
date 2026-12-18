@@ -85,7 +85,7 @@ class SiteRuleDetailFragment : Fragment() {
         if (!config.optBoolean("on", true)) {
             container.addView(TextView(requireContext()).apply {
                 text = getString(R.string.site_master_off_hint)
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(requireContext().getColor(R.color.text_secondary))
                 setPadding(dp(18), dp(2), dp(18), dp(8))
             })
@@ -308,9 +308,8 @@ class SiteRuleDetailFragment : Fragment() {
         }
         val hint = TextView(context).apply {
             text = if (globalOn) "全局开启" else "全局关闭"
-            setTextSize(10.5f)
+            setTextSize(11f)
             setTextColor(context.getColor(R.color.text_secondary))
-            alpha = 0.6f
             setPadding(0, dp(3), 0, 0)
             setOnClickListener {
                 removeKey(key)
@@ -475,9 +474,8 @@ class SiteRuleDetailFragment : Fragment() {
             if (!desc.isNullOrBlank()) {
                 addView(TextView(requireContext()).apply {
                     text = desc
-                    setTextSize(10.5f)
+                    setTextSize(11f)
                     setTextColor(requireContext().getColor(R.color.text_secondary))
-                    alpha = 0.6f
                     setPadding(0, dp(3), 0, 0)
                 })
             }

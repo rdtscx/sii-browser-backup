@@ -69,7 +69,7 @@ class PrivacyAllowlistFragment : Fragment() {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 addView(TextView(context).apply {
                     text = getString(R.string.privacy_allowlist_desc)
-                    setTextSize(12.5f)
+                    setTextSize(12f)
                     setTextColor(context.getColor(R.color.text_secondary))
                     setLineSpacing(dp(3).toFloat(), 1.15f)
                 })
@@ -104,7 +104,7 @@ class PrivacyAllowlistFragment : Fragment() {
             setPadding(dp(16), 0, dp(8), 0)
             addView(TextView(context).apply {
                 text = host
-                setTextSize(13.5f)
+                setTextSize(14f)
                 setTextColor(context.getColor(R.color.text_primary))
                 layoutParams = LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f

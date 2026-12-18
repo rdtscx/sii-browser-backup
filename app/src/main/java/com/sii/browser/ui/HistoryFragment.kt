@@ -193,7 +193,7 @@ class HistoryFragment : Fragment() {
             }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setColor(colorOf(item.url))
             }
             clipToOutline = true
@@ -223,7 +223,7 @@ class HistoryFragment : Fragment() {
             })
             addView(TextView(context).apply {
                 text = item.url
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END

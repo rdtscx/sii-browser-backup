@@ -110,11 +110,7 @@ class ScanActivity : AppCompatActivity() {
         })
 
         // 左上角关闭
-        root.addView(TextView(this).apply {
-            text = "✕"
-            setTextColor(Color.WHITE)
-            textSize = 22f
-            gravity = Gravity.CENTER
+        root.addView(UiIcons.view(this, R.drawable.ic_close, sizeDp = 28, tint = Color.WHITE, paddingDp = dp(4)).apply {
             setPadding(dp(16), dp(12), dp(16), dp(12))
             setOnClickListener { finish() }
             layoutParams = FrameLayout.LayoutParams(

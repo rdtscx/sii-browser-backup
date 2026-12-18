@@ -12,7 +12,7 @@ import okhttp3.Request
 import org.json.JSONObject
 
 /**
- * DNS over HTTPS 客户端：JSON 接口（阿里 / 腾讯 / Cloudflare / Google），
+ * DNS over HTTPS 客户端：JSON 接口（阿里 / 腾讯 / Cloudflare / Google / 自定义），
  * 只用于本地代理的域名解析，不改变系统 DNS。
  */
 object DohClient {
@@ -46,36 +46,68 @@ object DohClient {
 
     private val cache = ConcurrentHashMap<String, Entry>()
 
-    fun resolve(host: String, provider: String): List<InetAddress> {
+    /**
+     * 解析域名。
+     *
+     * @param provider ali / tencent / cloudflare / google / custom
+     * @param customUrl provider 为 custom 时填写的 JSON 接口地址（为空则回退阿里 DNS）
+     */
+    fun resolve(
+        host: String,
+        provider: String,
+        customUrl: String = ""
+    ): List<InetAddress> {
         if (isIpLiteral(host)) {
             return runCatching { listOf(InetAddress.getByName(host)) }.getOrDefault(emptyList())
         }
-        val key = "$provider|$host"
+        val effective = if (provider == "custom") customUrl.trim() else provider
+        // 自定义地址为空时按阿里 DNS 处理（与设置页提示一致）
+        val primary = if (provider == "custom" && effective.isEmpty()) "ali" else provider
+        val cacheKey = "$primary|$effective|$host"
         val now = System.currentTimeMillis()
-        cache[key]?.takeIf { it.expiresAt > now }?.let { return it.addresses }
+        cache[cacheKey]?.takeIf { it.expiresAt > now }?.let { return it.addresses }
         // 首选服务商失败（如阿里对个别域名返回 SERVFAIL）时自动换下一家。
-        val providers = listOf(provider, "tencent", "cloudflare", "google").distinct()
-        var addresses: List<InetAddress> = emptyList()
-        for (candidate in providers) {
-            addresses = query(host, "A", candidate).ifEmpty { query(host, "AAAA", candidate) }
+        var addresses: List<InetAddress> = query(host, "A", primary, effective)
+            .ifEmpty { query(host, "AAAA", primary, effective) }
+        // 自定义地址只对 custom 本身生效；回退用各家固定端点。
+        val fallbacks = listOf("tencent", "cloudflare", "google")
+        for (candidate in fallbacks) {
             if (addresses.isNotEmpty()) break
+            addresses = query(host, "A", candidate)
+                .ifEmpty { query(host, "AAAA", candidate) }
         }
-        cache[key] = Entry(addresses, now + 60_000)
+        cache[cacheKey] = Entry(addresses, now + 60_000)
         return addresses
     }
 
     private fun isIpLiteral(host: String): Boolean =
         host.contains(':') || host.matches(Regex("\\d{1,3}(\\.\\d{1,3}){3}"))
 
-    private fun endpoint(provider: String): String = when (provider) {
+    /** custom 模式：把用户填的 JSON 接口地址补上 name/type 参数。 */
+    private fun customEndpoint(raw: String): String {
+        val base = raw.trim().trimEnd('?', '&')
+        if (base.isEmpty()) return ""
+        return if (base.contains('?')) "$base&name=%s&type=%s"
+        else "$base?name=%s&type=%s"
+    }
+
+    private fun endpoint(provider: String, customUrl: String = ""): String = when (provider) {
         "tencent" -> "https://doh.pub/dns-query?name=%s&type=%s"
         "cloudflare" -> "https://cloudflare-dns.com/dns-query?name=%s&type=%s"
         "google" -> "https://dns.google/resolve?name=%s&type=%s"
+        "custom" -> customEndpoint(customUrl)
         else -> "https://dns.alidns.com/resolve?name=%s&type=%s"
     }
 
-    private fun query(host: String, type: String, provider: String): List<InetAddress> {
-        val url = String.format(Locale.US, endpoint(provider), host, type)
+    private fun query(
+        host: String,
+        qtype: String,
+        provider: String,
+        customUrl: String = ""
+    ): List<InetAddress> {
+        val template = endpoint(provider, customUrl)
+        if (template.isEmpty()) return emptyList()
+        val url = String.format(Locale.US, template, host, qtype)
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/dns-json")
@@ -90,8 +122,8 @@ object DohClient {
                 val out = mutableListOf<InetAddress>()
                 for (i in 0 until answers.length()) {
                     val item = answers.optJSONObject(i) ?: continue
-                    val type = item.optInt("type", 0)
-                    if (type != 1 && type != 28) continue
+                    val rtype = item.optInt("type", 0)
+                    if (rtype != 1 && rtype != 28) continue
                     val data = item.optString("data")
                     if (!isIpLiteral(data)) continue
                     runCatching { InetAddress.getByName(data) }.getOrNull()?.let { out.add(it) }

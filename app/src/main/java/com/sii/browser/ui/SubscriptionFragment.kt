@@ -91,7 +91,7 @@ class SubscriptionFragment : Fragment() {
                         })
                         addView(TextView(requireContext()).apply {
                             text = getString(R.string.adblock_sub_auto_desc)
-                            setTextSize(11.5f)
+                            setTextSize(12f)
                             setTextColor(requireContext().getColor(R.color.text_secondary))
                         })
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -186,7 +186,7 @@ class SubscriptionFragment : Fragment() {
                         })
                         addView(TextView(requireContext()).apply {
                             text = subtitle
-                            setTextSize(11.5f)
+                            setTextSize(12f)
                             setTextColor(requireContext().getColor(R.color.text_secondary))
                         })
                         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

@@ -169,7 +169,7 @@ class ScriptsFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setColor(0xFF7A5AF5.toInt())
             }
         })
@@ -186,9 +186,8 @@ class ScriptsFragment : Fragment() {
             addView(TextView(context).apply {
                 val match = script.match.ifEmpty { "*" }
                 text = match + " · " + runAtLabel(script.runAt)
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
-                alpha = 0.55f
                 typeface = Typeface.MONOSPACE
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -201,7 +200,7 @@ class ScriptsFragment : Fragment() {
         if (!script.url.isNullOrBlank()) {
             card.addView(TextView(context).apply {
                 text = getString(R.string.scripts_update)
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(ThemeAccent.color(context))
                 gravity = Gravity.CENTER
                 setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -223,11 +222,7 @@ class ScriptsFragment : Fragment() {
             }
         })
 
-        card.addView(TextView(context).apply {
-            text = "✕"
-            setTextSize(14f)
-            setTextColor(context.getColor(R.color.text_secondary))
-            gravity = Gravity.CENTER
+        card.addView(UiIcons.close(context).apply {
             layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(2) }
             setBackgroundResource(R.drawable.bg_list_item)
             setOnClickListener {

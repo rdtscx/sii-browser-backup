@@ -159,7 +159,7 @@ class DevToolsPanel(
             TextView(context).apply {
                 text = "开发者工具"
                 setTextSize(14f)
-                setTypeface(typeface, Typeface.BOLD)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(context.getColor(R.color.text_primary))
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -331,7 +331,7 @@ class DevToolsPanel(
 
             val output = TextView(context).apply {
                 typeface = Typeface.MONOSPACE
-                setTextSize(9.5f)
+                setTextSize(11f)
                 setTextColor(context.getColor(R.color.text_primary))
                 setPadding(dp(8), dp(4), dp(8), dp(6))
                 setTextIsSelectable(true)
@@ -617,11 +617,8 @@ class DevToolsPanel(
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(TextView(context).apply {
-            text = "×"
-            setTextSize(16f)
+        row.addView(UiIcons.close(context).apply {
             setPadding(dp(10), dp(2), dp(10), dp(2))
-            setTextColor(context.getColor(R.color.text_secondary))
             setOnClickListener {
                 picked = null
                 render()
@@ -640,7 +637,7 @@ class DevToolsPanel(
         fun section(title: String) {
             list.addView(TextView(context).apply {
                 text = title
-                setTextSize(10f)
+                setTextSize(11f)
                 setTextColor(ThemeAccent.color(context))
                 setPadding(dp(12), dp(6), dp(12), dp(2))
             })
@@ -682,12 +679,12 @@ class DevToolsPanel(
         }
         row.addView(TextView(context).apply {
             text = label
-            setTextSize(10f)
+            setTextSize(11f)
             setTextColor(context.getColor(R.color.text_secondary))
         }, LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT))
         val valueView = TextView(context).apply {
             text = value
-            setTextSize(10.5f)
+            setTextSize(11f)
             typeface = Typeface.MONOSPACE
             setTextColor(context.getColor(R.color.text_primary))
             maxLines = 2
@@ -762,7 +759,7 @@ class DevToolsPanel(
         if (overrideRules.isEmpty()) return box
         box.addView(TextView(context).apply {
             text = "已添加的覆盖"
-            setTextSize(10f)
+            setTextSize(11f)
             setTextColor(ThemeAccent.color(context))
             setPadding(dp(12), dp(4), dp(12), dp(2))
         })
@@ -774,17 +771,14 @@ class DevToolsPanel(
             }
             row.addView(TextView(context).apply {
                 text = rule.selector + "  " + rule.props.joinToString("; ") { "${it.first}:${it.second}" }
-                setTextSize(10f)
+                setTextSize(11f)
                 typeface = Typeface.MONOSPACE
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(context.getColor(R.color.text_primary))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(TextView(context).apply {
-                text = "×"
-                setTextSize(15f)
+            row.addView(UiIcons.close(context).apply {
                 setPadding(dp(8), 0, dp(8), 0)
-                setTextColor(context.getColor(R.color.text_secondary))
                 setOnClickListener {
                     overrideRules.removeAt(index)
                     rebuildOverride()
@@ -889,7 +883,7 @@ class DevToolsPanel(
             })
             row.addView(TextView(context).apply {
                 text = label
-                setTextSize(10.5f)
+                setTextSize(11f)
                 typeface = Typeface.MONOSPACE
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1254,7 +1248,7 @@ class DevToolsPanel(
             list.addView(TextView(context).apply {
                 text = "${entry.method}  ${entry.kind}  ${shortUrl(entry.url)}" +
                     if (entry.blocked) "  [已拦截]" else ""
-                setTextSize(10.5f)
+                setTextSize(11f)
                 typeface = Typeface.MONOSPACE
                 setPadding(dp(8), dp(5), dp(8), dp(5))
                 setTextColor(
@@ -1285,7 +1279,7 @@ class DevToolsPanel(
                     (if (entry.blocked) "  已拦截" else "") +
                     (if (entry.mainFrame) "  主框架" else "") +
                     "\n" + android.text.format.DateFormat.format("HH:mm:ss", entry.time)
-                setTextSize(10f)
+                setTextSize(11f)
                 typeface = Typeface.MONOSPACE
                 setTextColor(context.getColor(R.color.text_primary))
                 setPadding(dp(10), dp(4), dp(10), dp(6))
@@ -1394,11 +1388,11 @@ class DevToolsPanel(
     private fun chip(label: String, active: Boolean, onClick: () -> Unit): View =
         TextView(context).apply {
             text = label
-            setTextSize(10.5f)
+            setTextSize(11f)
             setPadding(dp(9), dp(4), dp(9), dp(4))
             setTextColor(if (active) ThemeAccent.color(context) else context.getColor(R.color.text_secondary))
             background = GradientDrawable().apply {
-                cornerRadius = dp(13).toFloat()
+                cornerRadius = dp(12).toFloat()
                 setColor(
                     if (active) ((0x1A shl 24) or (ThemeAccent.color(context) and 0x00FFFFFF))
                     else context.getColor(R.color.card)

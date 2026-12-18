@@ -38,6 +38,7 @@ object SettingsKeys {
     const val PRIVACY_TOGGLE_STATE = "privacytogglestate"
     const val DOH_PROXY_ENABLED = "dohproxy"
     const val DOH_PROVIDER = "dohprovider"
+    const val DOH_CUSTOM_URL = "dohcustomurl"
     const val PRIVACY_TRACKING = "privacytracking"
     const val PRIVACY_SOCIAL = "privacysocial"
     const val PRIVACY_MINERS = "privacyminers"
@@ -335,6 +336,8 @@ object SettingsKeys {
     const val AI_ENDPOINT = "ai_endpoint"
     const val AI_API_KEY = "ai_api_key"
     const val AI_MODEL = "ai_model"
+    /** 上次拉取到的模型列表缓存（JSON 数组），供 AI 面板快捷切换。 */
+    const val AI_MODEL_LIST = "ai_model_list"
     const val AI_ONBOARDED = "ai_onboarded"
     /** 自定义预设：JSON 数组 [{label, prompt}]。 */
     const val AI_CUSTOM_PRESETS = "ai_custom_presets"

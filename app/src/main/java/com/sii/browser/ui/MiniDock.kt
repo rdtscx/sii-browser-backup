@@ -43,7 +43,7 @@ class MiniDock(
         text = context.getString(R.string.translate_mark)
         setTextSize(13f)
         gravity = Gravity.CENTER
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL), android.graphics.Typeface.NORMAL)
         minWidth = dp(32)
         minHeight = dp(32)
         includeFontPadding = false
@@ -61,12 +61,12 @@ class MiniDock(
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
         gravity = Gravity.CENTER
         visibility = View.GONE
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL), android.graphics.Typeface.NORMAL)
     }
 
     private val badge = TextView(context).apply {
         text = ""
-        setTextSize(11.5f)
+        setTextSize(12f)
         gravity = Gravity.CENTER
         visibility = View.GONE
         setPadding(dp(3), 0, 0, 0)

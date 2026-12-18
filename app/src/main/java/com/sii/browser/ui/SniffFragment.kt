@@ -82,7 +82,7 @@ class SniffFragment : Fragment() {
             visibility = View.GONE
             addView(TextView(requireContext()).apply {
                 text = getString(R.string.sniff_disabled_hint)
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(requireContext().getColor(R.color.text_primary))
             })
             addView(TextView(requireContext()).apply {
@@ -93,7 +93,7 @@ class SniffFragment : Fragment() {
             })
             addView(TextView(requireContext()).apply {
                 text = getString(R.string.sniff_enable)
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(ThemeAccent.color(requireContext()))
                 setPadding(0, dp(6), 0, 0)
                 setOnClickListener { enableSniff() }
@@ -222,7 +222,7 @@ class SniffFragment : Fragment() {
         chips.addView(TextView(requireContext()).apply {
             text = if (showAllPages) getString(R.string.sniff_all_pages)
             else getString(R.string.sniff_current_page)
-            setTextSize(12.5f)
+            setTextSize(12f)
             setPadding(dp(12), dp(6), dp(12), dp(6))
             setTextColor(ThemeAccent.color(requireContext()))
             setBackgroundResource(R.drawable.bg_accent_soft)
@@ -243,7 +243,7 @@ class SniffFragment : Fragment() {
             val label = typeLabel(type)
             chips.addView(TextView(requireContext()).apply {
                 text = label
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 setTextColor(
                     if (filter == type) ThemeAccent.color(requireContext())
@@ -356,7 +356,7 @@ class SniffFragment : Fragment() {
         val title = TextView(requireContext()).apply {
             text = fileName(res.url)
             maxLines = 1
-            setTextSize(13.5f)
+            setTextSize(14f)
             setTextColor(requireContext().getColor(R.color.text_primary))
         }
         val subtitle = TextView(requireContext()).apply {
@@ -365,7 +365,7 @@ class SniffFragment : Fragment() {
                 if (res.size > 0) append(" · ").append(formatSize(res.size))
             }
             maxLines = 1
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(requireContext().getColor(R.color.text_secondary))
         }
         val playable = SniffStore.isPlayable(res.type)
@@ -377,7 +377,7 @@ class SniffFragment : Fragment() {
                 res.type == SniffType.HLS -> getString(R.string.sniff_hls_download)
                 else -> getString(R.string.sniff_download)
             }
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(ThemeAccent.color(requireContext()))
             setPadding(dp(10), dp(6), 0, dp(6))
             setOnClickListener {

@@ -46,7 +46,10 @@ object DohProxy {
             status = Status.RUNNING
             return
         }
-        val started = LocalHttpProxy { AppServices.settings.dohProvider() }
+        val started = LocalHttpProxy(
+            provider = { AppServices.settings.dohProvider() },
+            customUrl = { AppServices.settings.dohCustomUrl() }
+        )
         if (!started.start()) {
             status = Status.FAILED
             lastError = "proxy start failed"

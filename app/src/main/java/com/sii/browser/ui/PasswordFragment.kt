@@ -72,7 +72,6 @@ class PasswordFragment : Fragment() {
                 getString(R.string.menu_passwords),
                 onBack = { closePage() },
                 onMenu = { showMenu() },
-                actionLabel = "＋",
                 onAction = { openDetail(0L) }
             )
         )
@@ -248,7 +247,7 @@ class PasswordFragment : Fragment() {
         }
         wrap.addView(TextView(context).apply {
             text = getString(R.string.pwd_locked)
-            setTextSize(13.5f)
+            setTextSize(14f)
             setTextColor(context.getColor(R.color.text_secondary))
             gravity = Gravity.CENTER
         })
@@ -282,24 +281,19 @@ class PasswordFragment : Fragment() {
                 )
                 addView(TextView(context).apply {
                     text = item.username.ifEmpty { "-" }
-                    setTextSize(14.5f)
+                    setTextSize(14f)
                     setTextColor(context.getColor(R.color.text_primary))
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                 })
                 addView(TextView(context).apply {
                     text = getString(R.string.pwd_updated, timeLabel(item.updatedAt))
-                    setTextSize(11.5f)
+                    setTextSize(12f)
                     setTextColor(context.getColor(R.color.text_secondary))
                     setPadding(0, dp(2), 0, 0)
                 })
             })
-            addView(TextView(context).apply {
-                text = "›"
-                setTextSize(18f)
-                setTextColor(context.getColor(R.color.text_secondary))
-                setPadding(dp(8), 0, 0, 0)
-            })
+            addView(UiIcons.chevron(context, marginStartDp = 4))
             setOnClickListener { openDetail(item.id) }
             setOnLongClickListener {
                 showItemMenu(item)
@@ -315,7 +309,7 @@ class PasswordFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(12) }
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setColor(colorOf(host))
             }
             clipToOutline = true
@@ -408,7 +402,7 @@ class PasswordFragment : Fragment() {
     private fun showMenu() {
         val lockOn = AppServices.settings.passwordBiometric()
         val options = arrayOf(
-            (if (lockOn) "✓ " else "") + getString(R.string.pwd_lock_toggle),
+            (if (lockOn) getString(R.string.pwd_lock_toggle_on) else getString(R.string.pwd_lock_toggle)),
             getString(R.string.pwd_import_csv),
             getString(R.string.pwd_export_csv),
             getString(R.string.pwd_clear_all)

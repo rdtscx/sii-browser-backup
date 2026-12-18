@@ -125,7 +125,7 @@ class TextTranslateFragment : Fragment() {
         engineLocal = chip(getString(R.string.text_translate_local)) { setEngine(0) }
         engineCloud = chip(getString(R.string.text_translate_cloud)) { setEngine(1) }
         providerHint = TextView(context).apply {
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(context.getColor(R.color.text_secondary))
         }
         val engineRow = CardList.row(context).apply {
@@ -154,7 +154,7 @@ class TextTranslateFragment : Fragment() {
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(13), dp(16), dp(13))
             background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
+                cornerRadius = dp(12).toFloat()
                 setColor(ThemeAccent.color(context))
             }
             setOnClickListener { translateNow() }
@@ -170,7 +170,7 @@ class TextTranslateFragment : Fragment() {
 
         resultCard = CardList.pageCard(context).apply { visibility = View.GONE }
         resultText = TextView(context).apply {
-            setTextSize(14.5f)
+            setTextSize(14f)
             setTextColor(context.getColor(R.color.text_primary))
             setTextIsSelectable(true)
         }
@@ -227,12 +227,7 @@ class TextTranslateFragment : Fragment() {
                 setTextColor(context.getColor(R.color.text_primary))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(value)
-            addView(TextView(context).apply {
-                text = "›"
-                setTextSize(18f)
-                setTextColor(context.getColor(R.color.text_secondary))
-                setPadding(dp(8), 0, 0, 0)
-            })
+            addView(UiIcons.chevron(context, marginStartDp = 4))
             setOnClickListener { onClick() }
         }
     }
@@ -249,7 +244,7 @@ class TextTranslateFragment : Fragment() {
         val context = requireContext()
         return TextView(context).apply {
             text = label
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(ThemeAccent.color(context))
             setPadding(dp(10), dp(8), dp(6), dp(8))
             setOnClickListener { onClick() }
@@ -260,7 +255,7 @@ class TextTranslateFragment : Fragment() {
         val context = requireContext()
         return TextView(context).apply {
             text = label
-            setTextSize(12.5f)
+            setTextSize(12f)
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(7), dp(14), dp(7))
             layoutParams = LinearLayout.LayoutParams(
@@ -286,7 +281,7 @@ class TextTranslateFragment : Fragment() {
         listOf(engineLocal to (engine == 0), engineCloud to (engine == 1)).forEach { (chip, on) ->
             chip.setTextColor(if (on) accent else secondary)
             chip.background = GradientDrawable().apply {
-                cornerRadius = dp(10).toFloat()
+                cornerRadius = dp(8).toFloat()
                 setColor(if (on) (accent and 0x00FFFFFF) or 0x1A000000 else 0)
                 setStroke(dp(1), if (on) accent else context.getColor(R.color.line))
             }

@@ -638,6 +638,10 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             blurAddressInput()
             return true
         }
+        if (aiChatPanel?.isShowing == true) {
+            aiChatPanel?.dismiss()
+            return true
+        }
         if (menuOverlay?.visibility == View.VISIBLE) {
             hideMenuSheet()
             return true
@@ -1077,14 +1081,12 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             clearSnapshot()
         }
         restoreAutoDismiss = autoDismiss
-        bar.addView(android.widget.TextView(context).apply {
-            text = "×"
-            setTextSize(18f)
-            setTextColor(
-                if (dark) 0x99FFFFFF.toInt()
-                else context.getColor(R.color.text_secondary)
-            )
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+        bar.addView(UiIcons.view(
+            context, R.drawable.ic_close,
+            tint = if (dark) 0x99FFFFFF.toInt() else context.getColor(R.color.text_secondary),
+            paddingDp = dp(6)
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(4); marginEnd = dp(4) }
             setOnClickListener {
                 bar.removeCallbacks(autoDismiss)
                 root.removeView(bar)
@@ -1143,7 +1145,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                     R.string.update_size_text,
                     android.text.format.Formatter.formatShortFileSize(context, size)
                 )
-                setTextSize(12.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 setPadding(0, 0, 0, dpToPx(8))
             })
@@ -1546,6 +1548,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
      */
     private val hintBarIds = intArrayOf(
         R.id.download_bar,
+        R.id.ai_reply_bar,
         R.id.tts_bar,
         R.id.find_bar,
         R.id.sniff_prompt,
@@ -1577,6 +1580,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         // 各条经典模式的基准底距，与 applyFloatingBarLift 的 classic 值一致。
         val baseOf = mapOf(
             R.id.download_bar to dp(20),
+            R.id.ai_reply_bar to dp(20),
             R.id.tts_bar to dp(8),
             R.id.find_bar to dp(8),
             R.id.sniff_prompt to dp(10),
@@ -1628,6 +1632,26 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
 
     private fun hideDownloadBar() {
         val bar = view?.findViewById<View>(R.id.download_bar) ?: return
+        if (bar.visibility != View.VISIBLE) return
+        bar.visibility = View.GONE
+        scheduleHintRelayout()
+    }
+
+    /** AI 回答完成提醒条：面板收起时回答跑完显示，点了直接打开 AI 助手。 */
+    private fun showAiReplyBar() {
+        val bar = view?.findViewById<View>(R.id.ai_reply_bar) ?: return
+        bar.findViewById<View>(R.id.ai_reply_bar_action)?.setOnClickListener {
+            hideAiReplyBar()
+            showAiChatPanel()
+        }
+        if (bar.visibility == View.VISIBLE) return
+        bar.visibility = View.VISIBLE
+        showHintBarEnter(bar)
+        scheduleHintRelayout()
+    }
+
+    private fun hideAiReplyBar() {
+        val bar = view?.findViewById<View>(R.id.ai_reply_bar) ?: return
         if (bar.visibility != View.VISIBLE) return
         bar.visibility = View.GONE
         scheduleHintRelayout()
@@ -2354,7 +2378,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             addView(TextView(context).apply {
                 val blocked = if (entry.blocked) " · " + getString(R.string.page_requests_blocked) else ""
                 text = requestKindLabel(entry.kind) + " · " + host.ifEmpty { entry.url.take(40) } + blocked
-                setTextSize(13.5f)
+                setTextSize(14f)
                 setTextColor(
                     if (entry.blocked) ThemeAccent.color(context)
                     else context.getColor(R.color.text_primary)
@@ -2364,7 +2388,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             })
             addView(TextView(context).apply {
                 text = path
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(context.getColor(R.color.text_secondary))
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
@@ -3467,7 +3491,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
 
         val output = TextView(context).apply {
             typeface = android.graphics.Typeface.MONOSPACE
-            setTextSize(10f)
+            setTextSize(11f)
             setTextColor(context.getColor(R.color.text_primary))
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
@@ -3654,7 +3678,8 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                     tabManager.currentWebView?.extractPageText(onResult)
                 },
                 pageTitle = { tabManager.current?.title.orEmpty() },
-                openSettings = { openAiSettings() }
+                openSettings = { openAiSettings() },
+                onReplyDoneInBackground = { showAiReplyBar() }
             )
             aiChatPanel = created
             created
@@ -4602,9 +4627,9 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                 tool.visibility = View.VISIBLE
                 tool.text = getString(R.string.translate_mark)
                 tool.setTextSize(16f)
-                tool.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                tool.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 tool.textScaleX = 0.85f
-                tool.letterSpacing = -0.02f
+                tool.letterSpacing = 0f
                 tool.setTextColor(normal)
                 tool.contentDescription = getString(R.string.menu_translate_page)
                 scheduleTranslateFabAutoHide()
@@ -4615,9 +4640,9 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                 tool.visibility = View.VISIBLE
                 tool.text = getString(R.string.translate_mark)
                 tool.setTextSize(16f)
-                tool.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                tool.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 tool.textScaleX = 0.85f
-                tool.letterSpacing = -0.02f
+                tool.letterSpacing = 0f
                 tool.setTextColor(normal)
                 tool.contentDescription = getString(R.string.menu_translate_page)
             }
@@ -4707,6 +4732,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         setBottom(R.id.find_bar, 8)
         setBottom(R.id.tts_bar, 8)
         setBottom(R.id.download_bar, 20)
+        setBottom(R.id.ai_reply_bar, 20)
         setBottom(R.id.sniff_prompt, 10)
         setBottom(R.id.open_app_prompt, 10)
         setBottom(R.id.translate_status, 72)
@@ -4737,7 +4763,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                 shade = 0.03f
             )
         listOf(
-            R.id.find_bar, R.id.tts_bar, R.id.download_bar,
+            R.id.find_bar, R.id.tts_bar, R.id.download_bar, R.id.ai_reply_bar,
             R.id.sniff_prompt, R.id.open_app_prompt, R.id.block_hint
         ).forEach { id -> root.findViewById<View>(id)?.background = glassBg() }
         // 翻译浮条单独算暗色：它原先靠 @color/card 的资源夜间值变深，在经典底栏模式下
@@ -4757,7 +4783,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         }
         listOf(
             R.id.find_count, R.id.find_prev, R.id.find_next, R.id.find_close,
-            R.id.tts_status, R.id.tts_stop, R.id.download_bar_text,
+            R.id.tts_status, R.id.tts_stop, R.id.download_bar_text, R.id.ai_reply_bar_text,
             R.id.sniff_prompt_title, R.id.sniff_prompt_download, R.id.block_hint
         ).forEach { id -> root.findViewById<TextView>(id)?.setTextColor(textColor) }
         root.findViewById<ImageView>(R.id.sniff_prompt_close)?.imageTintList =
@@ -4908,6 +4934,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             hidePageLoadingCover(fade = false)
         }
         tabManager.closeTab(index)
+        if (wasCurrent) resetAiSessionIfPageChanged()
         deleteThumbnail(closingUrl)
         if (!closingThumbUrl.isNullOrBlank() && closingThumbUrl != closingUrl) {
             deleteThumbnail(closingThumbUrl)
@@ -5440,6 +5467,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             "tab=" + tabManager.current?.url + " wv=" + tabManager.currentWebView?.url
         )
         AppServices.lastHomeVisible = true
+        resetAiSessionIfPageChanged()
         resetDockVisibility()
         hidePageLoadingCover()
         hideSniffPrompt()
@@ -5520,6 +5548,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             "tab=" + tabManager.current?.url + " wv=" + tabManager.currentWebView?.url
         )
         AppServices.lastHomeVisible = false
+        resetAiSessionIfPageChanged()
         resetDockVisibility()
         exitArmed = false
         homePanel?.exitSearchInput()
@@ -5835,7 +5864,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             view?.findViewById<TextView>(id)?.apply {
                 if (modern) {
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(22).toFloat()
+                        cornerRadius = dp(24).toFloat()
                         setColor(GlassStyle.fill(requireContext(), dark, strength, 84))
                         setStroke(dp(1), GlassStyle.stroke(dark, strength))
                     }
@@ -6238,7 +6267,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             } else {
                 addView(TextView(context).apply {
                     text = tabDisplayTitle(tab).take(1).uppercase()
-                    setTextSize(30f)
+                    setTextSize(26f)
                     setTextColor(accent)
                     gravity = android.view.Gravity.CENTER
                     setBackgroundColor((accent and 0x00FFFFFF) or 0x1F000000)
@@ -6275,7 +6304,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             setPadding(dp(12), dp(10), dp(6), dp(10))
             addView(TextView(context).apply {
                 text = (tab.title.ifEmpty { tab.url.ifEmpty { "?" } }).take(1).uppercase()
-                setTextSize(10f)
+                setTextSize(11f)
                 setTextColor(0xFFFFFFFF.toInt())
                 gravity = android.view.Gravity.CENTER
                 setBackgroundResource(R.drawable.bg_favicon)
@@ -6319,7 +6348,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             orientation = LinearLayout.VERTICAL
             if (modern) {
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(18).toFloat()
+                    cornerRadius = dp(16).toFloat()
                     setColor(if (dark) 0xFF262A31.toInt() else 0xFFFFFFFF.toInt())
                 }
             } else {
@@ -6521,12 +6550,15 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
 
     // ---- AI 助手浮窗 ----
 
-    /** 换了页面就重置 AI 会话：旧页的正文与对话上下文不再适用。 */
-    private fun resetAiSessionIfPageChanged() {
-        val url = tabManager.current?.url.orEmpty()
+    /**
+     * 换了页面就重置 AI 会话（也停止进行中的回答）：旧页的正文与对话上下文不再适用。
+     * 导航时（onPageStarted / doUpdateVisitedHistory）与打开面板前都会调用。
+     */
+    private fun resetAiSessionIfPageChanged(url: String = tabManager.current?.url.orEmpty()) {
         if (url != aiSessionPageUrl) {
             aiSessionPageUrl = url
             aiChatPanel?.resetSession()
+            hideAiReplyBar()
         }
     }
 
@@ -6539,10 +6571,12 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                 viewLifecycleOwner,
                 pageTextProvider = { onResult -> tabManager.currentWebView?.extractPageText(onResult) },
                 pageTitle = { tabManager.current?.title.orEmpty() },
-                openSettings = { openAiSettings() }
+                openSettings = { openAiSettings() },
+                onReplyDoneInBackground = { showAiReplyBar() }
             )
         }
         resetAiSessionIfPageChanged()
+        hideAiReplyBar()
         blurAddressInput()
         val host = view?.findViewById<FrameLayout>(R.id.browser_root) ?: return
         aiChatPanel?.show(host)
@@ -6934,9 +6968,9 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                 android.util.TypedValue.COMPLEX_UNIT_PX,
                 (iconSize * 0.62f).coerceAtLeast(dp(11).toFloat())
             )
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             textScaleX = 0.85f
-            letterSpacing = -0.02f
+            letterSpacing = 0f
             gravity = android.view.Gravity.CENTER
             includeFontPadding = false
             layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
@@ -7746,7 +7780,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             requireContext(),
             view?.findViewById<View>(R.id.address_bar) ?: input,
             minWidthDp = 320,
-            cornerRadiusDp = { if (AppServices.settings.uiStyle() == 1) 28 else 22 },
+            cornerRadiusDp = { if (AppServices.settings.uiStyle() == 1) 28 else 24 },
             frosted = { AppServices.settings.homeFrosted() },
             fillAlpha = {
                 255 - AppServices.settings.homeSearchTransparency().coerceIn(0, 100) * 255 / 100
@@ -8311,7 +8345,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             })
             addView(TextView(context).apply {
                 text = url
-                setTextSize(11.5f)
+                setTextSize(12f)
                 setTextColor(subColor)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -9677,6 +9711,9 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             // 已翻译过的页面刷新/重开：标记待重译，等 onPageFinished 再执行。
             if (autoRetranslate) pendingAutoRetranslate[webView] = true
             else pendingAutoRetranslate.remove(webView)
+            if (isCurrentTab) {
+                resetAiSessionIfPageChanged(startedUrl)
+            }
             tabManager.tabs.firstOrNull { it.webView === webView }?.let {
                 if (!(startedUrl == "about:blank" && errorPageLoading[webView] == true) && startedUrl.isNotBlank()) {
                     it.url = startedUrl
@@ -11887,7 +11924,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         })
         column.addView(TextView(context).apply {
             text = "$host · ${items.first().username.ifEmpty { "-" }}"
-            setTextSize(11.5f)
+            setTextSize(12f)
             setTextColor(
                 if (dark) 0x99FFFFFF.toInt()
                 else context.getColor(R.color.text_secondary)
@@ -11906,14 +11943,12 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
                 chooseFillAccount(webView, items)
             }
         })
-        bar.addView(TextView(context).apply {
-            text = "×"
-            setTextSize(18f)
-            setTextColor(
-                if (dark) 0x99FFFFFF.toInt()
-                else context.getColor(R.color.text_secondary)
-            )
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+        bar.addView(UiIcons.view(
+            context, R.drawable.ic_close,
+            tint = if (dark) 0x99FFFFFF.toInt() else context.getColor(R.color.text_secondary),
+            paddingDp = dp(6)
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(4); marginEnd = dp(4) }
             setOnClickListener { dismissFillBar() }
         })
         val autoDismiss = Runnable { dismissFillBar() }
@@ -11994,7 +12029,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(12) }
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = dp(11).toFloat()
+                cornerRadius = dp(12).toFloat()
                 setColor((accent and 0x00FFFFFF) or 0x22000000)
             }
             clipToOutline = true
@@ -12051,7 +12086,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         }
         val showToggle = TextView(context).apply {
             text = getString(R.string.pwd_show)
-            setTextSize(12.5f)
+            setTextSize(12f)
             setTextColor(accent)
             setPadding(dp(10), dp(8), dp(2), dp(8))
             setOnClickListener {
@@ -13256,14 +13291,16 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         val parent = count.parent as? FrameLayout ?: return
         parent.clipChildren = false
         parent.clipToPadding = false
-        count.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        count.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         count.gravity = android.view.Gravity.CENTER
         if (modern) {
-            count.setTextSize(9f)
+            count.setTextSize(11f)
             count.setTextColor(android.graphics.Color.WHITE)
             count.setPadding(0, 0, 0, 0)
+            // 签名细节：标签计数做成小键帽（4dp 圆角 + 主色填充），不用圆点徽标。
             count.background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(4).toFloat()
                 setColor(ThemeAccent.color(requireContext()))
             }
             count.layoutParams = FrameLayout.LayoutParams(
@@ -13274,7 +13311,7 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
             val tabs = if (::tabManager.isInitialized) tabManager.size else 1
             count.visibility = if (tabs > 1) View.VISIBLE else View.INVISIBLE
         } else {
-            count.setTextSize(8.6f)
+            count.setTextSize(11f)
             count.setTextColor(requireContext().getColor(R.color.text_primary))
             count.setPadding(0, dp(5), 0, 0)
             count.background = null
@@ -13834,7 +13871,8 @@ class BrowserFragment : Fragment(), ThemeAware, SoftInputAware, IntentAware, Foc
         dismissFillBar()
         siteInfoTipDismiss?.let { view?.findViewById<View>(R.id.site_info_tip)?.removeCallbacks(it) }
         siteInfoTipDismiss = null
-        aiChatPanel?.dismiss()
+        // 离开浏览器视图（进设置等）：会话作废，进行中的回答也停止。
+        aiChatPanel?.resetSession()
         aiChatPanel = null
         view?.removeCallbacks(applyScrollDirection)
         MenuPopup.dismiss()

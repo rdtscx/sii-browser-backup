@@ -59,8 +59,7 @@ object MenuPopup {
         val subContainers = mutableListOf<LinearLayout>()
 
         fun itemRow(item: Item, indented: Boolean): TextView = TextView(context).apply {
-            text = if (item.checked && indented) "✓  ${labelTransform(item.label.toString())}"
-            else labelTransform(item.label.toString())
+            text = labelTransform(item.label.toString())
             setTextSize(if (indented) 13f else 14f)
             gravity = android.view.Gravity.CENTER_VERTICAL
             minimumHeight = dp(context, if (indented) 40 else 44)

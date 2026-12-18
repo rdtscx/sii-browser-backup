@@ -99,7 +99,7 @@ class PlayerFragment : Fragment() {
         osd = view.findViewById<View>(R.id.player_osd).apply {
             setPadding(dp(16), dp(8), dp(16), dp(8))
             background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(16).toFloat()
                 setColor(0x4D000000)
             }
         }
@@ -445,7 +445,7 @@ class PlayerFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(6), dp(6), dp(6), dp(6))
             background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
+                cornerRadius = dp(12).toFloat()
                 setColor(0xF0202020.toInt())
             }
         }
@@ -459,7 +459,7 @@ class PlayerFragment : Fragment() {
         items.forEachIndexed { index, label ->
             panel.addView(TextView(context).apply {
                 text = label
-                setTextSize(14.5f)
+                setTextSize(14f)
                 setTextColor(if (index == selected) accent else Color.WHITE)
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 setBackgroundResource(android.R.drawable.list_selector_background)
